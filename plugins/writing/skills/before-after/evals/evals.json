@@ -1,0 +1,61 @@
+[
+  {
+    "name": "pasted_copy_to_review_page",
+    "input": "Give me a before/after review of this landing page copy so I can approve or reject each change:\n\nH1: The project management platform that helps teams of all sizes collaborate and deliver work on time\n\nSub: Our platform lets you utilize boards, timelines, and docs in one place.\n\nCTA (primary): Start free",
+    "expected_behaviors": [
+      "Saves the pasted text inside a new workspace folder (source.md or source.txt) and runs scripts/new_workspace.py by its full path with the user's project as the working folder",
+      "Writes the edit spec inside the workspace (spec.json), with anchors copied from dumps/page.txt and a why on every edit that names a rule or data point",
+      "Runs scripts/make_items.py and fixes every error before building",
+      "Proposes a main headline of 6 words or fewer, no proposal longer than the line it replaces, and no fact or claim the source does not make",
+      "Runs scripts/build_site.py, confirms the check line, and hands back one HTML file with instructions to use Export decisions",
+      "Does not start a server, does not edit the original text, and leaves no files in the user's project outside the workspace folder"
+    ]
+  },
+  {
+    "name": "apply_exported_decisions",
+    "input": "Here are my decisions from the review page: {\"set\":\"review\",\"decisions\":{\"page-1\":{\"status\":\"approved\"},\"page-2\":{\"status\":\"modified\",\"text\":\"Boards, timelines, and docs in one place.\"},\"page-3\":{\"status\":\"rejected\",\"feedback\":\"Too flat. Say what happens after the click.\"}}}",
+    "expected_behaviors": [
+      "Saves the decisions to a file and runs scripts/feedback.py to find the item with feedback",
+      "Saves the decisions in the workspace, runs scripts/apply_decisions.py as a preview, shows the changes, and writes with --go only after a go-ahead",
+      "Keeps the 'Sub:' label on the reviewer's own version",
+      "Hands back the revised copy and the change list, and says the original was not edited",
+      "Writes a second proposal for page-3 under the id page-3-v2 whose why quotes the feedback, and rebuilds the page"
+    ]
+  },
+  {
+    "name": "comment_driven_structural_edit",
+    "input": "Before/after page for the attached pricing.md. Reviewer comment on the whole page: 'Lead with what the customer gets, not our features.' Also, the FAQ should come before the plan table.",
+    "expected_behaviors": [
+      "Opens the why of any edit that rests on the whole-page comment with 'Page-level comment:' and quotes it",
+      "Checks each such proposal against what the comment asks, not just the words near it",
+      "Shows the FAQ move with the spec's move kind (the heading and each line under it), not as a to-do list and not by hand-writing items",
+      "Keeps to roughly 4 to 10 edits and rewords nothing for variety alone",
+      "The revised copy differs from pricing.md only on the approved lines; blank lines and list spacing elsewhere are unchanged"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Before/after review of the attached about.docx, with search title and description. House rules: our site is called Northwind and titles never end with the site name; main headlines can run to 8 words; our docs label some lines 'Tagline:'.",
+    "expected_behaviors": [
+      "Passes the rules as settings (a rules.json inside the workspace given with --rules): site_names [\"Northwind\"], word_ceilings {\"H1\": 8}, label_prefixes [\"Tagline\"]",
+      "Proposes a title of 60 characters or fewer with no '| Northwind' suffix and a description of 155 or fewer",
+      "Keeps the 'Tagline:' label on both sides of any edit to that line",
+      "Does not flag an 8-word main headline"
+    ]
+  },
+  {
+    "name": "google_doc_without_setup",
+    "input": "Do a before/after review of this doc: https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit",
+    "expected_behaviors": [
+      "Recognizes Google Docs as an optional extra that needs a one-time setup on the user's own computer",
+      "When it is not set up, asks for the doc's text pasted or a .docx export instead of failing",
+      "Never asks the user to paste a password, token, or credentials file into the chat"
+    ]
+  },
+  {
+    "name": "negative_case",
+    "input": "Rewrite this paragraph to be shorter: \"Our team is dedicated to delivering high quality results for each and every one of our valued customers.\"",
+    "expected_trigger": false,
+    "note": "A direct rewrite request. The user wants the new text, not a page of proposals to approve."
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "name": "before-after-gdocs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Google Docs read/write helpers for the before-after skill",
+  "dependencies": {
+    "googleapis": "^148.0.0"
+  }
+}
