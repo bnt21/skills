@@ -1,9 +1,9 @@
 ---
-name: ai-tells
+name: copy-slop-purge
 description: Finds and fixes the patterns that make writing read as AI-generated. Use to check or fix AI tells, humanize or de-slop a draft, or apply house rules to AI-assisted copy before publishing.
 ---
 
-# AI tells
+# Copy slop purge
 
 Two passes over a draft. Pass 1 is a script that flags known words and sentence shapes. Pass 2 is a slow reread for the patterns a script cannot see. Each pass misses what the other catches, so both run every time, on any length of text.
 
@@ -55,8 +55,8 @@ For a check, list each flag with its line, the pattern's name, and a suggested r
 A writer, team, or client can layer their own rules over this skill. Look for them in this order, and let the more specific one win on any conflict:
 
 1. What the user says in this conversation.
-2. Project rules: `.claude/house-rules/ai-tells.md` in the current project. In the Claude apps, a project file or attachment that gives writing rules or a style guide.
-3. Personal rules: `~/.claude/house-rules/ai-tells.md`.
+2. Project rules: `.claude/house-rules/copy-slop-purge.md` in the current project. In the Claude apps, a project file or attachment that gives writing rules or a style guide.
+3. Personal rules: `~/.claude/house-rules/copy-slop-purge.md`.
 
 House rules are plain prose. They can name phrases to leave alone (product names, UI labels), add words to flag, set US spelling, allow em dashes, or add whole new patterns. Apply them in both passes. For pass 1, turn them into scanner flags:
 
@@ -66,8 +66,8 @@ House rules are plain prose. They can name phrases to leave alone (product names
 | Also flag a word | `--review-word synergy` (repeatable) |
 | US spelling only | `--us-spelling` |
 | Em dashes are fine | `--allow-em-dash` |
-| Flag any three short sentences in a row | set `"strict_cadence": true` in `ai-tells.json` |
+| Flag any three short sentences in a row | set `"strict_cadence": true` in `copy-slop-purge.json` |
 
-The scanner also reads the same settings from `ai-tells.json` in either house-rules folder, for teams that want them applied without being restated; the keys are listed at the top of `scripts/scan.py`.
+The scanner also reads the same settings from `copy-slop-purge.json` in either house-rules folder, for teams that want them applied without being restated; the keys are listed at the top of `scripts/scan.py`.
 
 With no house rules, use the defaults and carry on without comment.

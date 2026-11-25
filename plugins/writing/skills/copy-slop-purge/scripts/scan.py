@@ -10,8 +10,8 @@ could not run (unreadable file, broken house-rules file).
 Python 3 standard library only. Nothing is sent anywhere.
 
 House rules (optional). Settings are read from, in this order, later ones adding to earlier ones:
-    ~/.claude/house-rules/ai-tells.json      personal
-    ./.claude/house-rules/ai-tells.json      the current project (or the folder given with --project)
+    ~/.claude/house-rules/copy-slop-purge.json      personal
+    ./.claude/house-rules/copy-slop-purge.json      the current project (or the folder given with --project)
     --config FILE                            an explicit file
 and from the flags below. Keys:
     "allow_phrases":  ["Enhanced Mode"]   exact phrases that are never flagged (product names, UI labels)
@@ -153,8 +153,8 @@ def load_settings(explicit=None, project_dir=None):
     s = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()}
     if project_dir and not os.path.isdir(project_dir):
         fail(f"project folder not found: {project_dir}")
-    paths = [os.path.expanduser("~/.claude/house-rules/ai-tells.json"),
-             os.path.join(project_dir or os.getcwd(), ".claude", "house-rules", "ai-tells.json")]
+    paths = [os.path.expanduser("~/.claude/house-rules/copy-slop-purge.json"),
+             os.path.join(project_dir or os.getcwd(), ".claude", "house-rules", "copy-slop-purge.json")]
     if explicit:
         paths.append(explicit)
     for p in paths:
@@ -367,7 +367,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Flag the patterns that make a draft read as AI-written.")
     ap.add_argument("file", nargs="?", help="draft to scan; reads stdin when omitted")
     ap.add_argument("--config", help="a house-rules JSON file (see the top of this script)")
-    ap.add_argument("--project", metavar="DIR", help="the project folder whose .claude/house-rules/ai-tells.json applies (default: the current folder)")
+    ap.add_argument("--project", metavar="DIR", help="the project folder whose .claude/house-rules/copy-slop-purge.json applies (default: the current folder)")
     ap.add_argument("--allow", action="append", default=[], metavar="PHRASE", help="a phrase that is never flagged; repeatable")
     ap.add_argument("--review-word", action="append", default=[], metavar="WORD", help="an extra word to flag; repeatable")
     ap.add_argument("--us-spelling", action="store_true", help="also flag British spellings")

@@ -8,7 +8,7 @@ Each skill works in the Claude apps (web and desktop) and in Claude Code.
 
 | Skill | What it does |
 |---|---|
-| [ai-tells](plugins/writing/skills/ai-tells) | Finds and removes the patterns that make a draft read as AI-written. A script flags known words and sentence shapes, then a second read catches what no word list can. |
+| [copy-slop-purge](plugins/writing/skills/copy-slop-purge) | Finds and removes the patterns that make a draft read as AI-written. A script flags known words and sentence shapes, then a second read catches what no word list can. |
 
 More are on the way.
 
@@ -28,7 +28,7 @@ Then ask for it in plain words: "Check this draft for AI tells."
 /plugin install writing@bnt21
 ```
 
-The skills then run as `/writing:ai-tells`, or whenever a request matches what a skill does.
+The skills then run as `/writing:copy-slop-purge`, or whenever a request matches what a skill does.
 
 ## House rules
 
@@ -42,7 +42,7 @@ Write them in a plain text file, in your own words, and the skill reads it befor
 
 When rules conflict, the more specific one wins: what you say in the chat, then the project's rules, then your personal rules, then the skill's defaults.
 
-Example, `house-rules/ai-tells.md`:
+Example, `house-rules/copy-slop-purge.md`:
 
 ```
 "Enhanced Mode" is a product name. Never flag it.
@@ -52,4 +52,4 @@ Also flag: synergy, leverage, unlock.
 
 ## What runs where
 
-The skills run inside your own Claude session. The scripts use only Python's standard library, make no network calls, and send nothing anywhere.
+The skills run inside your own Claude session. The core of every skill uses only Python's standard library and makes no network calls. A few skills have optional extras that do reach out, such as fetching a web page you name or writing approved edits back to your own Google Doc. Each one is marked in the skill and runs only when you ask for it.
