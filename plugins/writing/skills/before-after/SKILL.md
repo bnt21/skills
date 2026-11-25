@@ -1,6 +1,6 @@
 ---
 name: before-after
-description: Builds a before/after review page for copy edits, where each proposed line is approved, rejected, or rewritten, then applies the approved ones. Use for a copy review or a line edit to sign off.
+description: Proposes copy edits line by line on a page where one reviewer approves, rejects, or rewrites each, then applies them. Use for a before/after or to approve each change. Not for shared comment threads.
 ---
 
 # Before/after copy review

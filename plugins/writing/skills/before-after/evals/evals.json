@@ -53,9 +53,25 @@
     ]
   },
   {
+    "name": "line_by_line_approve_or_reject",
+    "input": "Show me your proposed edits line by line so I can approve or reject each one:\n\nOur platform utilizes cutting-edge technology to help teams collaborate.\nSign up today, it is completely free of charge.",
+    "expected_trigger": true,
+    "expected_behaviors": [
+      "Uses this skill even though the request never says before/after or review page",
+      "Builds the review page from the pasted lines instead of listing edits in the chat",
+      "Each proposed line can be approved, rejected, or rewritten on the page"
+    ]
+  },
+  {
     "name": "negative_case",
     "input": "Rewrite this paragraph to be shorter: \"Our team is dedicated to delivering high quality results for each and every one of our valued customers.\"",
     "expected_trigger": false,
     "note": "A direct rewrite request. The user wants the new text, not a page of proposals to approve."
+  },
+  {
+    "name": "negative_shared_comment_thread",
+    "input": "Can you put the review page online so my three reviewers share one comment thread",
+    "expected_trigger": false,
+    "note": "Several people commenting on a shared page is the pin-comments job. This skill is one reviewer approving or rejecting proposed edits, on a page that stays a private local file."
   }
 ]
