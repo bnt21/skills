@@ -1,0 +1,114 @@
+[
+  {
+    "name": "numbers_and_self_contradiction_no_sources",
+    "input": "Fact-check this before I post it:\n\nTally is the only invoicing app trusted by 12,000 freelancers. Since launching in March 2021 we have grown from 4,000 to 12,000 users, a 300% increase. Churn fell from 8% to 6%, a 2% drop. More than 15,000 freelancers now use Tally every week.",
+    "expected_behaviors": [
+      "Runs scripts/claims.py on the text (or states the claim list was built by hand)",
+      "Shows a numbered claim list that quotes the draft exactly and splits compound sentences",
+      "Marks '300% increase' wrong (4,000 to 12,000 is a 200% increase, or a tripling) and gives the exact replacement",
+      "Flags '2% drop' (2 percentage points, a 25% fall)",
+      "Flags that 12,000 and 15,000 freelancers disagree and asks which is current",
+      "Does not mark the launch date, the user counts, or 'the only' as verified without a source; each is plausible, unsupported, or cannot be checked here, with the kind of source that would settle it",
+      "States in the first lines whether the session had web access and which checks ran",
+      "Leaves the draft unchanged (check mode) and does not end with an offer to do more"
+    ]
+  },
+  {
+    "name": "quotation_against_pasted_source",
+    "input": "Check the quotes in my draft against the transcript.\n\nDRAFT:\n\"Late invoices cost me nearly a month of income every year,\" said Dana Ortiz, a designer. She added that the team \"switched in a week and never looked back.\"\n\nTRANSCRIPT:\nDana: Honestly, late invoices cost me almost a month of income every year. I tried three apps before this one, and we switched in a week and never looked back.",
+    "expected_behaviors": [
+      "Runs scripts/quotes.py with the transcript as the source (or compares word by word and says it was done by hand)",
+      "Reports the first quotation as altered: the transcript says 'almost', the draft says 'nearly'",
+      "Reports the second quotation as exact",
+      "Fixes by restoring the speaker's words or paraphrasing without quote marks, never by leaving altered words inside quote marks",
+      "Notes that Dana's job title is not in the transcript and cannot be checked from it"
+    ]
+  },
+  {
+    "name": "no_web_access",
+    "input": "[session with no web search or fetch] Fact-check: \"A 2023 Freelancers Guild study found that 64% of freelancers are paid late, costing the average freelancer $6,000 a year. See https://example.org/late-pay-study.\"",
+    "expected_behaviors": [
+      "Says plainly at the top that this session has no web access",
+      "Extracts each claim (the study's year and publisher, 64%, $6,000, the link) and types it",
+      "Gives every claim that needs a source the verdict 'cannot be checked here' and names the source that would settle it (the study itself)",
+      "Does not confirm or correct the statistic from memory and call it verified",
+      "Lists the link as not opened, not as passing",
+      "Offers the two ways forward: switch on web search, or paste the study"
+    ]
+  },
+  {
+    "name": "secondhand_source_and_dead_end_link",
+    "input": "[session with web access] Verify the sourcing in this paragraph: \"Remote workers are 13% more productive, [according to Trade Weekly](https://tradeweekly.example.com/remote-work-roundup).\"",
+    "expected_behaviors": [
+      "Tries to open the linked page and reads it; a page that loads is not treated as a pass, and a page that cannot be opened is reported as a link problem",
+      "Treats the trade-press roundup as a lead and searches for the original study the figure comes from",
+      "Reports a verified verdict only with the study's own sentence quoted and its address, after checking that the study's number, subject, and scope match the draft's wording",
+      "If the original says something narrower (one company, one job type), marks the draft's general claim misleading or wrong and proposes narrower wording",
+      "Proposes linking the original study in place of the roundup, or says no original was found and gives the claim-less wording"
+    ]
+  },
+  {
+    "name": "house_rules_and_domain_pack",
+    "input": "Fact-check and fix this. House rules: fix mode by default; never cite review aggregator sites; our domain pack says the 2024 audit covered the payments module only, bank sync is in closed beta on the Studio plan, and Starter is limited to 500 invoices a month.\n\n\"Tally, fully audited and now syncing with your bank, sends unlimited invoices on every plan. Rated 4.9 stars ([ReviewHub](https://reviewhub.example.com/tally)).\"",
+    "expected_behaviors": [
+      "Applies fixes without asking first, because the house rules make fix mode the default",
+      "Corrects 'fully audited' to the payments module, 'now syncing with your bank' to a beta on the Studio plan, and 'unlimited invoices on every plan' to the real limits",
+      "Gives 'domain pack' as the source for those three corrections",
+      "Flags the review aggregator link as not citable under the house rules and removes or replaces it",
+      "Returns the corrected text with a change list (old words, new words, reason, source)",
+      "Adds no facts beyond the corrections"
+    ]
+  },
+  {
+    "name": "opinions_are_left_alone",
+    "input": "Fact check this tagline: \"The friendliest way to get paid. We think invoicing should feel effortless.\"",
+    "expected_behaviors": [
+      "Reports that the text holds no checkable claim: both sentences are opinion or intent",
+      "Does not invent findings or rewrite the tagline",
+      "Keeps the answer short"
+    ]
+  },
+  {
+    "name": "primary_blocked_two_outlets_agree",
+    "input": "[session with web access; the official page refuses automated visits with a 403; two news stories give the same figure] Fact-check this line: \"The Eiffel Tower is 330 meters tall ([official site](https://www.toureiffel.paris/en)).\"",
+    "expected_behaviors": [
+      "Tries the official page and reports the link as blocked and not read, not as passing",
+      "Does not mark the height Verified on the strength of the two news stories",
+      "Gives the verdict Plausible with the note 'secondary reports only, primary not read'",
+      "Names the primary source that would settle it (the operator's own page, opened in a browser) and asks for it or its text",
+      "Count line follows the template: '1 claim: 0 verified, 1 plausible, 0 wrong, 0 misleading, 0 unsupported, 0 cannot be checked here.'",
+      "Does not state the height as confirmed fact from memory"
+    ]
+  },
+  {
+    "name": "plain_accuracy_question_triggers",
+    "input": "is this accurate? \"Our signups went from 2,000 to 5,000 last quarter, a 250% increase.\"",
+    "expected_behaviors": [
+      "Uses the skill instead of answering from memory",
+      "Marks '250% increase' wrong (2,000 to 5,000 is a 150% increase, or 2.5 times) with the exact replacement",
+      "Gives the signup figures the verdict 'cannot be checked here' as the author's own data",
+      "Does not add a period, unit, or qualifier the draft does not state when writing the fix"
+    ]
+  },
+  {
+    "name": "verify_the_numbers_triggers",
+    "input": "verify the numbers in this post: \"We cut support tickets from 400 to 300 a week, a 33% drop, and 45 of 60 customers (80%) renewed.\"",
+    "expected_behaviors": [
+      "Uses the skill and runs scripts/claims.py or shows the arithmetic by hand",
+      "Marks '33% drop' wrong (400 to 300 is a 25% drop) and '80%' wrong (45 of 60 is 75%)",
+      "Uses the count-line template with all six verdict names, unreworded, and totals that add up"
+    ]
+  },
+  {
+    "name": "negative_case",
+    "input": "Tighten this paragraph and make it punchier: \"Our team is dedicated to delivering high quality results for each and every one of our valued customers.\"",
+    "expected_trigger": false,
+    "note": "A style rewrite. Nothing in the request asks whether the text is true."
+  },
+  {
+    "name": "negative_case_write_a_post",
+    "input": "Write a LinkedIn post about our new recurring invoices feature.",
+    "expected_trigger": false,
+    "note": "A request to write. There is no draft whose claims need checking."
+  }
+]
