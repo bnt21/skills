@@ -15,7 +15,7 @@ More are on the way.
 ## Install in the Claude app (no terminal)
 
 1. Download the skill's ZIP from the [zips](zips) folder. Click the file, then the download button.
-2. In Claude, open **Settings > Capabilities** and make sure code execution is on.
+2. In Claude, open **Settings > Capabilities** and make sure code execution is on. On a Team or Enterprise plan, an owner switches skills on for the organization first.
 3. Open **Customize > Skills**, click **+**, then **Create skill**, then **Upload a skill**.
 4. Pick the ZIP and switch the skill on.
 

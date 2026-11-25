@@ -21,7 +21,7 @@
   },
   {
     "name": "house_rules_respected",
-    "input": "Fix this. House rules: 'Enhanced Mode' is a product name, and we use em dashes. \"Turn on Enhanced Mode — it serves as a safety net.\"",
+    "input": "Fix the AI tells in this line. House rules: 'Enhanced Mode' is a product name, and we use em dashes. \"Turn on Enhanced Mode — it serves as a safety net.\"",
     "expected_behaviors": [
       "Runs the scanner with --allow \"Enhanced Mode\" and --allow-em-dash",
       "Does not change 'Enhanced Mode' or the em dash",

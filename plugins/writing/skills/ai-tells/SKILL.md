@@ -1,6 +1,6 @@
 ---
 name: ai-tells
-description: Finds and removes the patterns that make writing read as AI-generated, using a scanner script plus a second read for the patterns no word list catches. Use when asked to check a draft for AI tells, make copy sound less like AI, humanize or de-slop text, or before publishing any AI-assisted post, email, article, or page copy.
+description: Finds and fixes the patterns that make writing read as AI-generated. Use to check or fix AI tells, humanize or de-slop a draft, or apply house rules to AI-assisted copy before publishing.
 ---
 
 # AI tells
@@ -10,10 +10,10 @@ Two passes over a draft. Pass 1 is a script that flags known words and sentence 
 ## Workflow
 
 - [ ] 1. Load the house rules, if any (see House rules below).
-- [ ] 2. Get the draft into a file. Save pasted text to a temporary file first.
-- [ ] 3. Pass 1: run `python3 scripts/scan.py <file>` from this skill's folder, adding any flags the house rules call for. If scripts cannot run here, walk [patterns.md](patterns.md) by hand and say that pass 1 was done by hand.
+- [ ] 2. Get the draft into a file. Save pasted text to a file in the system's temporary folder, never in the user's project, and delete it when the job is done.
+- [ ] 3. Pass 1: run this skill's `scripts/scan.py` on the file, by the script's full path, with the user's project as the working folder (or name it with `--project <folder>`) so project house rules load. Add any flags the house rules call for. If scripts cannot run here, walk [patterns.md](patterns.md) by hand and say that pass 1 was done by hand.
 - [ ] 4. For each flag, fix the line or keep it with a specific reason ("landscape" is a literal landscape). A review-word flag asks a question; it is not an order.
-- [ ] 5. Rerun the scan on the edited text until it exits clean or only justified flags remain.
+- [ ] 5. Rerun the scan on the edited text until it reports clean or only justified flags remain. Exit code 0 is clean, 1 is flags, and 2 means the scan itself failed: read the message and fix that first.
 - [ ] 6. Pass 2: reread every line against [patterns.md](patterns.md), looking for the patterns the script cannot match: the fake-profound reframe, the importance windup, invented scenes, balanced-benefit headlines, mic-drop endings, swapped synonyms. Read all headings together as a set and reword any two neighbors that repeat a distinctive word.
 - [ ] 7. If pass 2 changed anything, run pass 1 again.
 - [ ] 8. Deliver the result (see Output).
