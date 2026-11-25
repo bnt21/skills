@@ -47,7 +47,7 @@ for at, k, fb in sorted(rows, reverse=True):
     shown += 1
     print(f"== {k}  [{it.get('tab', '')}] {it.get('section', '')}  ({str(at)[:16]})")
     print(f"Before:   {it.get('before', '')}")
-    if it.get("kind") == "move": print(f"Move to above: {it.get('to', '')}")
+    if it.get("kind") == "move": print("Move to: the end of the page" if it.get("to_end") else f"Move to above: {it.get('to', '')}")
     print(f"Proposed: {it.get('after', '')}")
     print(f"Feedback: {fb}\n")
 if not shown:

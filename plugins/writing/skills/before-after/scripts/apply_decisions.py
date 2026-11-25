@@ -78,19 +78,19 @@ for id_, it in items.items():
     tabId = man["tabs"][it["tab"]][1]
     plan = plans.setdefault(tabId, {"docId": DOC, "tabId": tabId, "replace": [], "inserts": [], "_tab": man["tabs"][it["tab"]][0]})
     ok = d["status"] == "approved"
-    if it["kind"] == "insert_before":
+    if it["kind"] in ("insert_before", "append"):
         text = it["after"] if ok else d.get("text", "").strip()
         if not text: settings.die(f"the decision for {id_} is \"your version\" but carries no text")
         m = re.match(r"^Meta (title|description) \(\d+ characters\): ", it["after"])
         if m and not re.match(r"^Meta (title|description)", text):
             body = text; text = f"Meta {m.group(1)} ({len(body)} characters): {body}"   # the reviewer typed the bare value; put the label back
-        plan["inserts"].append({"anchor": it["before"], "text": text, "_id": id_, "_status": d["status"]})
+        plan["inserts"].append({"anchor": it["before"], "text": text, "_id": id_, "_status": d["status"], "_end": it["kind"] == "append"})
         continue
     if it["kind"] == "move":
-        if not it.get("to"): settings.die(f"{MAN}: the move {id_} has no destination: build the page again")
+        if not it.get("to") and not it.get("to_end"): settings.die(f"{MAN}: the move {id_} has no destination: build the page again")
         text = it["after"] if ok else typed(it, d)
         plan["replace"].append({"find": it["before"], "replace": S["remove_marker"], "_id": id_, "_status": d["status"], "_gone": True, "_move": True})
-        plan["inserts"].append({"anchor": it["to"], "text": text, "_id": id_, "_status": d["status"], "_move": it["before"]})
+        plan["inserts"].append({"anchor": it["to"], "text": text, "_id": id_, "_status": d["status"], "_move": it["before"], "_end": bool(it.get("to_end"))})
         continue
     gone = ok and it["kind"] == "remove"
     new = S["remove_marker"] if gone else (it["after"] if ok else typed(it, d))
@@ -114,8 +114,24 @@ for tabId, p in plans.items():
         if r.get("_move"): continue
         print(f"  [{r['_status']:8}] {r['_id']}: {r['find'][:60]!r} -> " + ("(line removed)" if FILE and r["_gone"] else repr(r['replace'][:80])))
     for r in p["inserts"]:
-        if r.get("_move"): print(f"  [{r['_status']:8}] {r['_id']}: MOVE {r['_move'][:40]!r} to above {r['anchor'][:40]!r}" + ("" if r["text"] == r["_move"] else f" as {r['text'][:60]!r}"))
+        dest = "the end of the page" if r.get("_end") else f"above {r['anchor'][:40]!r}"
+        if r.get("_move"): print(f"  [{r['_status']:8}] {r['_id']}: MOVE {r['_move'][:40]!r} to {dest}" + ("" if r["text"] == r["_move"] else f" as {r['text'][:60]!r}"))
+        elif r.get("_end"): print(f"  [{r['_status']:8}] {r['_id']}: ADD at {dest}: {r['text'][:90]!r}")
         else: print(f"  [{r['_status']:8}] {r['_id']}: INSERT before {r['anchor'][:40]!r}: {r['text'][:90]!r}")
+
+# Lines that move together (same destination) but were not all approved: say so, since the result may read oddly.
+groups = {}
+for it in man["items"]:
+    if it.get("kind") == "move": groups.setdefault((it["tab"], "\x00end" if it.get("to_end") else it.get("to", "")), []).append(it)
+for (tab, to), group in groups.items():
+    going = [it for it in group if (dec.get(it["id"]) or {}).get("status") in ("approved", "modified")]
+    staying = [it for it in group if it not in going]
+    if going and staying:
+        state = lambda it: (dec.get(it["id"]) or {}).get("status") or "undecided"
+        print(f"\nnote: {len(group)} lines were proposed to move together to " + ("the end of the page" if to == "\x00end" else f"above {to[:50]!r}") + f": {len(going)} approved, {len(staying)} not.")
+        print("  moving:        " + "; ".join(f"{it['id']} {it['before'][:50]!r}" for it in going))
+        print("  left in place: " + "; ".join(f"{it['id']} {it['before'][:50]!r} ({state(it)})" for it in staying))
+        print("  Check with the reviewer that the result reads right: a heading can arrive without its lines, or lines without their heading.")
 
 problems = []   # everything that would stop a write; found the same way in a dry run and with --go
 
@@ -152,10 +168,12 @@ def revise(tabId, p):
         return hits[0]
     ins = {}; rem = {}; rep = {}; touched = {}; log = []
     for r in p["inserts"]:
-        k = at(r["anchor"], r["_id"], prefix=True)
+        k = len(P) if r.get("_end") else at(r["anchor"], r["_id"], prefix=True)   # len(P): after the last line
         if k is None: continue
-        ins.setdefault(k, []).append(r["text"])
-        if r.get("_move"): log += [f"- Move: {r['_move']}", f"  To above: {P[k]}"] + ([] if r["text"] == r["_move"] else [f"  As: {r['text']}"]) + [""]
+        origin = [x for x, l in enumerate(P) if l.strip() == r["_move"].strip()] if r.get("_move") else []
+        ins.setdefault(k, []).append((r["text"], origin[0] if len(origin) == 1 else None))   # a moved line remembers where it came from
+        if r.get("_end"): log += ([f"- Move: {r['_move']}", "  To the end of the page"] + ([] if r["text"] == r["_move"] else [f"  As: {r['text']}"]) if r.get("_move") else ["- Add at the end of the page:", f"  {r['text']}"]) + [""]
+        elif r.get("_move"): log += [f"- Move: {r['_move']}", f"  To above: {P[k]}"] + ([] if r["text"] == r["_move"] else [f"  As: {r['text']}"]) + [""]
         else: log += [f"- Add above “{r['anchor'][:80]}”:", f"  {r['text']}", ""]
     for r in p["replace"]:
         k = at(r["find"], r["_id"])
@@ -176,8 +194,9 @@ def revise(tabId, p):
         # No source text to edit in place (.docx, .pdf, .html, a web page): one paragraph per block.
         out = []
         for k, line in enumerate(P):
-            out += ins.get(k, [])
+            out += [t for t, _ in ins.get(k, [])]
             if k not in rem: out.append(rep.get(k, line))
+        out += [t for t, _ in ins.get(len(P), [])]
         return f"revised/{tabId}{ext}", "\n\n".join(out) + "\n", len(out), log
     # Markdown and text: rebuild the source line by line, so every line nobody approved stays exactly as it was.
     text, spans = src["text"], src["spans"]; nl = "\r\n" if "\r\n" in text else "\n"
@@ -197,6 +216,9 @@ def revise(tabId, p):
         elif len(where) > 1: between = lines[where[0][1] + 1:where[1][0]]
         else: between = []
         return any(not l.strip() for l in between)
+    def together(a, b):   # two new lines in a row sit with no blank line between them when ...
+        if LIST.match(a[0]) and LIST.match(b[0]): return True   # ... both are list items, or
+        return a[1] is not None and b[1] == a[1] + 1 and not gap_is_loose(b[1])   # ... they were neighbors with none between them before the move
     recs = []   # (kind, text): keep, blank, cut, new, or newblank
     def plain(l0, l1):
         for l in lines[l0:l1]: recs.append(("keep" if l.strip() else "blank", l))
@@ -204,30 +226,41 @@ def revise(tabId, p):
     for k, (l0, l1) in enumerate(where):
         plain(cursor, l0); cursor = l1 + 1
         texts = ins.get(k, []); a, b = spans[k]; indent = text[starts[l0]:a]
-        for j, t in enumerate(texts):
+        for j, (t, _) in enumerate(texts):
             recs.append(("new", indent + t + nl))
-            tight = j + 1 < len(texts) and LIST.match(t) and LIST.match(texts[j + 1])   # two list items in a row stay one list
-            if gap_is_loose(k) and not tight: recs.append(("newblank", nl))
+            if gap_is_loose(k) and not (j + 1 < len(texts) and together(texts[j], texts[j + 1])): recs.append(("newblank", nl))
         if k in rem:
             for l in lines[l0:l1 + 1]: recs.append(("cut", l))
         elif k in rep:
             end = starts[l1] + len(lines[l1])
             for l in re.findall(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$", indent + splice(text[a:b], P[k], rep[k]) + text[b:end]): recs.append(("keep", l))
         else: plain(l0, l1 + 1)
+    texts = ins.get(len(P), [])   # lines that go after the last line
+    if texts:
+        last = len(where) - 1
+        loose = gap_is_loose(last) if last > 0 else True   # set the new lines off the way the last line is set off
+        indent = "" if loose else text[starts[where[last][0]]:spans[last][0]]
+        for j, (t, _) in enumerate(texts):
+            if loose and not (j > 0 and together(texts[j - 1], texts[j])): recs.append(("newblank", nl))
+            recs.append(("new", indent + t + nl))
+        if not re.search(r"(\r\n|\r|\n)$", text): recs[-1] = ("new", recs[-1][1][:-len(nl)])   # the file did not end with a line break: keep it so
     plain(cursor, len(lines))
     # Where lines were cut, tidy the blank lines around the cut: none at the top or bottom of the file, one stretch elsewhere.
     out = []; i = 0
+    def emit(t):
+        if out and not out[-1].endswith(("\n", "\r")): out.append(nl)   # the source's last line had no line break and something now follows it
+        out.append(t)
     while i < len(recs):
-        if recs[i][0] not in ("cut", "blank", "newblank"): out.append(recs[i][1]); i += 1; continue
+        if recs[i][0] not in ("cut", "blank", "newblank"): emit(recs[i][1]); i += 1; continue
         j = i
         while j < len(recs) and recs[j][0] in ("cut", "blank", "newblank"): j += 1
         group = recs[i:j]
-        if not any(kind == "cut" for kind, _ in group): out += [t for _, t in group]
+        if not any(kind == "cut" for kind, _ in group): [emit(t) for _, t in group]
         elif out and j < len(recs):   # between two lines that stay: keep the first stretch of blank lines, if there was one
             first = next((x for x, (kind, _) in enumerate(group) if kind != "cut"), None)
             if first is not None:
                 x = first
-                while x < len(group) and group[x][0] != "cut": out.append(group[x][1]); x += 1
+                while x < len(group) and group[x][0] != "cut": emit(group[x][1]); x += 1
         i = j
     return f"revised/{tabId}{ext}", "".join(out), len(P) - len(rem) + sum(len(v) for v in ins.values()), log
 
@@ -250,6 +283,7 @@ def rehearse(tabId, p):
     swap(first)
     L = T.split("\n"); spots = []
     for x in p["inserts"]:
+        if x.get("_end"): problems.append(f"{x['_id']}: a line cannot be added after the last line of a Google Doc tab from here: place it above an existing line, or put it in the page's notes"); continue
         hits = [k for k, l in enumerate(L) if l.startswith(x["anchor"])]
         if len(hits) != 1: problems.append(f"{x['_id']}: the line it goes above matches {len(hits)} paragraphs (need 1): {x['anchor'][:70]!r}")
         else: spots.append((hits[0], x["text"]))

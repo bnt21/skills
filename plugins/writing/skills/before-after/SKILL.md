@@ -71,7 +71,15 @@ One JSON file, `W/spec.json`, with one or more pages. The full format is at the 
 - `tab` is `page` for a file, a web page, or pasted text. A Google Doc has one id per tab, listed in `dumps/index.json`.
 - Optional per page: `notes` (problems that do not fit a one-line edit), `kws` with `kws_headers` and `kws_source` (an evidence table, see Evidence tables), and `plan` (to-dos with no copy, such as a fact someone must confirm).
 
-A section is moved or added one line at a time, in reading order: one `move` (or `insert`) for the heading and one for each line under it, all above the same line. A new line can go above any existing line; to add one after the last line of the page, put it in `notes`.
+A section is moved or added one line at a time, in reading order: one `move` (or `insert`) for the heading and one for each line under it, all above the same line.
+
+To put a line after the last line of the page (a closing call to action, a section moved to the end), use `"after_last": true` in place of `anchor` on an `insert`, or in place of `above` on a `move`:
+
+```json
+{"kind": "insert", "after_last": true, "new": "CTA (secondary): Compare all plans", "why": "Reviewer comment: close with a next step."}
+```
+
+A line takes one change. Two edits that change the same line (a `move` and a `remove`, two `swap`s) are refused: to reword a line as it moves, give the `move` a `new`; fold two swaps into one `replace`.
 
 ## Rules for a proposed edit
 
@@ -140,6 +148,7 @@ A page's `kws` rows render as a table above its edits. `kws_headers` names the c
 - Approved items use the proposed line. "Your version" items use the reviewer's text; a label or Markdown marker the reviewer left off ("H2:", "- ") is put back. Rejected and undecided items are left as they are.
 - When the reviewer answers in the chat instead of on the page, write `W/decisions-review.json` yourself, one entry per item id: `{"decisions": {"pricing-1": {"status": "approved"}, "pricing-2": {"status": "modified", "text": "their version"}, "pricing-3": {"status": "rejected", "feedback": "their note"}}}`.
 - Always run the preview first and show its list. It runs the same checks as the real run; if it prints `CANNOT APPLY`, nothing can be written until the named edits are fixed. Write only after the reviewer says go.
+- When lines were proposed to move together and only some of the moves are approved, the preview prints a `note:` naming the lines left in place. A heading may arrive without its lines. Show the reviewer that note and ask before writing.
 - For a Markdown or text source, the revised copy is the source itself with only the approved lines changed. Every other character stays as it was: blank lines, list spacing, wrapped lines, line endings. For a .docx, .pdf, or .html source, the revised copy is the page's text, one paragraph per block.
 - The original file, page, or message is never edited. The reviewer carries the changes over using `revised/changes.md`, or replaces their text with the revised copy.
 - If the workspace is gone when the decisions arrive (a new session), rebuild it from the same source and spec, then apply. The exported file also lists every item's current and proposed line, so the changes can be applied by hand from it.

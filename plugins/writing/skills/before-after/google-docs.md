@@ -69,6 +69,7 @@ python3 S/new_workspace.py W --source "https://docs.google.com/document/d/<id>/e
 
 - The doc's tabs are listed in `W/dumps/index.json`. Each tab's text is in `dumps/<tab id>.txt`. In the edit spec, `tab` is that tab id.
 - A paragraph with `red` above 0 in `dumps/<tab id>.json` is already a proposed edit sitting in the doc. Treat it as current copy.
+- `"after_last": true` is not available for a Google Doc. Place a new line above an existing line, or put it in the page's `notes`.
 - Build, review, and collect decisions exactly as in SKILL.md. The local server is the easy way here: every click is saved to disk and there is nothing to export.
 - Preview with `python3 S/apply_decisions.py W`. The preview rehearses the whole write against the last read of the doc and prints `CANNOT APPLY` if any edit would not find its line exactly once. Show the list. On the reviewer's go-ahead, add `--go`.
 - After writing, read the doc again (rerun the same `new_workspace.py` command on the same folder) so the next round anchors on the doc as it now stands.

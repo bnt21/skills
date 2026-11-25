@@ -63,6 +63,7 @@ unlisted = [f for f in on_disk if f not in listed]
 if unlisted: print(f"note: not shown, because the set's \"order\" in review.json does not list them: " + ", ".join(f"{C['items']}/{f}.json" for f in unlisted) + " (add them to the order, or delete them if they are left over)")
 gone = [slug for slug in listed if slug not in on_disk]
 if gone: print("note: listed in the set's \"order\" but there is no items file: " + ", ".join(gone))
+if not [slug for slug in listed if slug in on_disk]: settings.die(f"no items: run make_items.py first (set {SET!r} has no items file to show in {os.path.join(WS, C['items'])})")
 # Validate again: a file that failed make_items.py, or was edited by hand since, must not reach the reviewer.
 failed = 0
 for slug in listed:
@@ -174,6 +175,7 @@ table.kw th{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:
 .method table{border-collapse:collapse;font-size:13px;margin:8px 0 16px;min-width:640px}.method th,.method td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.method th{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-3)}
 .method .wrap{overflow-x:auto}
 @media (max-width:820px){.pair{grid-template-columns:1fr}main{padding:0 16px 96px}.top{position:static}.topin{padding:12px 16px 0}h1{display:block;font-size:18px;margin:0 0 8px}.bar{gap:6px 14px}}
+@media (max-width:480px){.top{position:static}.topin{padding:8px 16px 0}h1{font-size:16px;margin:0 0 4px}.bar{font-size:12px;gap:2px 8px}.ex{font-size:12px;padding:6px 10px}nav{margin-top:4px}nav a{padding:6px 10px 8px}}
 '''.replace("__FEEDBACK_TAG__", ("feedback for " + NAME).replace("\\", "\\\\").replace('"', '\\"'))
 THEME = open(S["theme_css"], encoding="utf-8").read().replace("</", "<\\/") if S.get("theme_css") else ""
 HOW_DISK = "Every click is saved in this browser. When you are done, click Export decisions and send the file, or the copied text, back in the chat."
@@ -280,7 +282,9 @@ for p in pages:
     for sec, its in groups.items():
         sp = sec_paras(sec); used = set()
         by_para = OrderedDict((id(q), {"rep": None, "rem": [], "ins": [], "gone": []}) for q in sp)
+        tail = [it for it in its if it["kind"] == "append" or (it["kind"] == "move" and it.get("to_end"))]   # lines that go after the last line of the page
         for it in its:
+            if any(it is t for t in tail): used.add(id(it)); continue
             q = next((q for q in sp if shown_at(it) in q["text"]), None)
             if q is None: continue
             used.add(id(it)); slot = by_para[id(q)]
@@ -305,6 +309,7 @@ for p in pages:
             H.append(f'<div class="{cls}">{render(t, bold_of(q))}</div>')
         for it in orphans:
             if it["kind"] not in ("insert_before", "move"): H.append(f'<div class="ln">{esc(it["before"])}</div>')
+        for _ in tail: H.append('<div class="ln gap">No line here yet (end of the page).</div>')
         H.append('</div><div class="col after"><div class="label">After</div>')
         for it in head_ins: H.append(f'<div class="ln"><span class="itm" data-id="{it["id"]}">{render(it["after"], label_len(it["after"], ""), marks=[(0,len(it["after"]))])}{moved(it)}{CTL}</span></div>')
         for it in head_chg: H.append(f'<div class="ln"><span class="itm" data-id="{it["id"]}"><b>{it["after_html"]}</b>{CTL}</span></div>')
@@ -329,6 +334,7 @@ for p in pages:
         for it in orphans:
             if it["kind"] == "origin": H.append(f'<div class="ln gone" data-ref="{it["id"]}"><s>{esc(it["before"])}</s>{leaving(it, sec)}</div>')
             else: H.append(f'<div class="ln"><span class="itm" data-id="{it["id"]}">{it["after_html"]}{moved(it)}{CTL}</span></div>')
+        for it in tail: H.append(f'<div class="ln"><span class="itm" data-id="{it["id"]}">{render(it["after"], label_len(it["after"], ""), marks=[(0,len(it["after"]))])}{moved(it)}{CTL}</span></div>')
         H.append('</div>')
         whys = [it["why"] for it in its if it.get("why")]
         if whys: H.append('<div class="why"><b>Why:</b> ' + ' '.join(esc(w) for w in whys) + '</div>')
@@ -337,7 +343,7 @@ for p in pages:
     if notes: H.append(f'<div class="notes"><b>{esc(C["notes_label"])}</b><ul>' + ''.join(f'<li>{esc(n)}</li>' for n in notes) + '</ul></div>')
     H.append('</section>')
 MAN = {"tabs": {p["slug"]: [p["title"], p.get("tab", "")] for p in pages},
-       "items": [dict(id=i["id"], tab=p["slug"], section=i["section"], kind=i["kind"], before=i["before"], after=i["after"], **({"to": i["to"]} if i["kind"] == "move" else {})) for p in pages for i in p["items"]]}
+       "items": [dict(id=i["id"], tab=p["slug"], section=i["section"], kind=i["kind"], before=i["before"], after=i["after"], **({"to": i["to"]} if i["kind"] == "move" else {}), **({"to_end": True} if i.get("to_end") else {})) for p in pages for i in p["items"]]}
 TODOS = [it["id"] for p in pages for g in p.get("plan") or [] for it in g["items"]]
 if TODOS: MAN["todos"] = TODOS   # to-do rows carry a decision but no copy change
 def js(v): return json.dumps(v, ensure_ascii=False).replace("</", "<\\/")

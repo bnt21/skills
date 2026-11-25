@@ -40,6 +40,6 @@ Write the spec as `{{WORKSPACE}}/spec.json` (the full format is at the top of `{
   ]}]}
 ```
 
-`insert` adds a new line above the anchor line. `move` takes the anchor line out and puts it above the line that starts with `above`; it is one item, so the reviewer approves the whole move.
+`insert` adds a new line above the anchor line. `move` takes the anchor line out and puts it above the line that starts with `above`; it is one item, so the reviewer approves the whole move. To put a line after the last line of the page, use `"after_last": true` in place of `anchor` (insert) or `above` (move). A line takes one change: never a move and a remove, or two swaps, on the same line.
 
 Then run `python3 {{SCRIPTS}}/make_items.py {{WORKSPACE}}` and fix every error until each file prints OK. Nothing is written while any item fails. Read each `review:` line and either fix the edit or keep it with a reason. Report the item count and any copy problem you saw but could not express as a one-paragraph edit (put those in the page's `notes`).

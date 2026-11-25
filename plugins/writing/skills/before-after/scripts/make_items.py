@@ -18,6 +18,7 @@ The spec defaults to <workspace>/spec.json, which is where it belongs. One file,
      {"kind": "remove",  "anchor": "Card 3 (Old model):", "why": "..."},
      {"kind": "insert",  "anchor": "CTA (primary): Buy now", "new": "Body: Ships in two days.", "why": "..."},
      {"kind": "move",    "anchor": "Card 2: Five-year warranty.", "above": "Card 1: Dims to 1%.", "why": "..."},
+     {"kind": "insert",  "after_last": true, "new": "CTA (secondary): Compare all lamps", "why": "..."},
      {"kind": "meta",    "anchor": "H1: Light that follows your work.", "title": "60 characters or fewer", "desc": "155 characters or fewer"}
    ]}
  ]
@@ -33,6 +34,10 @@ dumps/index.json for a Google Doc. "anchor" is the START of a line and must matc
   move      takes the anchor line out and puts it above the line that starts with "above". It is one item,
             so the reviewer approves or rejects the whole move. Add "new" to reword the line as it moves.
             To move a section, move its heading and each of its lines, in order, above the same line.
+  "after_last": true   on an insert (in place of "anchor") or a move (in place of "above") puts the line after
+            the last line of the page: a closing call to action, or a section moved to the end.
+A line takes one change: one of replace, swap, remove, or move. Two of them on the same line are refused; to
+reword a line as it moves give the move a "new", and fold two swaps into one replace.
   meta      adds "Meta title" / "Meta description" lines above the anchor.
 Ids are "<slug>-<n>" in list order; an edit may carry its own "id" (any kind but meta), which is how a
 second try after feedback gets "<old id>-v2" without renumbering the rest.
@@ -62,6 +67,7 @@ if not isinstance(SPEC, dict) or not isinstance(SPEC.get("pages"), list) or not 
 ITEMS_DIR = SPEC.get("items_dir", "items")
 if not isinstance(ITEMS_DIR, str) or os.path.isabs(ITEMS_DIR) or ".." in ITEMS_DIR.split("/"): settings.die("\"items_dir\" names a folder inside the workspace")
 TITLE_MAX, DESC_MAX = S["meta_title_max"], S["meta_desc_max"]   # search results cut titles near 60 characters and descriptions near 155
+CHANGES = ("replace", "swap", "remove", "move")   # kinds that change the anchor line itself
 NEEDS = {"replace": ("new",), "swap": ("old", "new"), "remove": (), "insert": ("new",), "move": ("above",), "meta": ()}
 
 def lines(tab):
@@ -101,12 +107,17 @@ def section_for(tab, line):
         if s == line: return sec
     return sec
 
+def last_section(tab):
+    """The section the page's last line sits in."""
+    last = [l.strip() for l in lines(tab) if l.strip()]
+    return section_for(tab, last[-1]) if last else "Top of page"
+
 built = []
 for pn, page in enumerate(SPEC["pages"], 1):
     if not isinstance(page, dict): settings.die(f"page {pn} in the spec is not a {{...}} entry")
     for k in ("slug", "tab", "title"):
         if not isinstance(page.get(k), str) or not page[k]: settings.die(f"page {pn} in the spec needs \"{k}\"")
-    tab, slug = page["tab"], page["slug"]; items = []; n = 0
+    tab, slug = page["tab"], page["slug"]; items = []; n = 0; changed = {}
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", slug): settings.die(f"page {pn}: a slug uses letters, digits, - and _ only, not {slug!r}")
     if not isinstance(page.get("edits", []), list): settings.die(f"page {slug}: \"edits\" must be a list")
     for en, e in enumerate(page.get("edits", []), 1):
@@ -114,9 +125,18 @@ for pn, page in enumerate(SPEC["pages"], 1):
         if not isinstance(e, dict): settings.die(f"{where} is not a {{...}} entry")
         kind = e.get("kind")
         if kind not in NEEDS: settings.die(f"{where}: unknown kind {kind!r} (use replace, swap, remove, insert, move, or meta)")
+        at_end = e.get("after_last") is True   # the line goes after the last line of the page
+        if at_end and (CFG.get("source") or {}).get("kind") == "gdoc": settings.die(f"{where}: \"after_last\" is not available for a Google Doc: place the line above an existing line, or put it in the page's notes")
+        if "after_last" in e and (not at_end or kind not in ("insert", "move")): settings.die(f"{where}: \"after_last\" is true or left out, and only an insert or a move takes it")
+        clash = "anchor" if kind == "insert" else "above"
+        if at_end and e.get(clash): settings.die(f"{where} ({kind}) has both \"after_last\" and \"{clash}\": keep one")
         for k in ("anchor",) + NEEDS[kind]:
-            if not isinstance(e.get(k), str) or not e[k]: settings.die(f"{where} ({kind}) needs \"{k}\"")
-        line = find(tab, e["anchor"]); n += 1
+            if at_end and k == clash: continue
+            if not isinstance(e.get(k), str) or not e[k]: settings.die(f"{where} ({kind}) needs \"{k}\"" + (" or \"after_last\": true" if k == clash and kind in ("insert", "move") else ""))
+        line = "" if (at_end and kind == "insert") else find(tab, e["anchor"]); n += 1
+        if kind in CHANGES:   # one change per line
+            if line in changed: settings.die(f"page {slug}: edits {changed[line][0]} ({changed[line][1]}) and {en} ({kind}) both change the line {line[:70]!r}. A line takes one change: keep one, give a move a \"new\" to reword it, or fold two swaps into one replace")
+            changed[line] = (en, kind)
         iid = e["id"] if e.get("id") and kind != "meta" else f"{slug}-{n}"   # "id" pins an id, e.g. "lamp-3-v2" for a second try
         if kind == "replace":
             after = e["new"]
@@ -128,13 +148,18 @@ for pn, page in enumerate(SPEC["pages"], 1):
             items.append(dict(id=iid, section=section_for(tab, line), kind="replace", before=line, after=after, after_html=mark(line, after), why=e.get("why", "")))
         elif kind == "remove":
             items.append(dict(id=iid, section=section_for(tab, line), kind="remove", before=line, after="", after_html="<s>" + html.escape(line) + "</s>", why=e.get("why", "")))
+        elif kind == "insert" and at_end:
+            after = e["new"]
+            items.append(dict(id=iid, section=last_section(tab), kind="append", before="", after=after, after_html="<mark>" + html.escape(after) + "</mark>", why=e.get("why", "")))
         elif kind == "insert":
             after = e["new"]
             items.append(dict(id=iid, section=section_for(tab, line), kind="insert_before", before=line, after=after, after_html="<mark>" + html.escape(after) + "</mark>", why=e.get("why", "")))
         elif kind == "move":
-            dest = find(tab, e["above"], "\"above\""); after = e.get("new") or line
+            dest = "" if at_end else find(tab, e["above"], "\"above\""); after = e.get("new") or line
             if dest == line: settings.die(f"{iid}: a line cannot move above itself")
-            items.append(dict(id=iid, section=section_for(tab, dest), kind="move", before=line, to=dest, from_section=section_for(tab, line), after=after, after_html="<mark>" + html.escape(after) + "</mark>", why=e.get("why", "")))
+            item = dict(id=iid, section=last_section(tab) if at_end else section_for(tab, dest), kind="move", before=line, to=dest, from_section=section_for(tab, line), after=after, after_html="<mark>" + html.escape(after) + "</mark>", why=e.get("why", ""))
+            if at_end: item["to_end"] = True
+            items.append(item)
         elif kind == "meta":
             if not e.get("title") and not e.get("desc"): settings.die(f"{where} (meta) needs \"title\", \"desc\", or both")
             for label, key, cap in (("title", "title", TITLE_MAX), ("description", "desc", DESC_MAX)):

@@ -25,7 +25,8 @@ sys.dont_write_bytecode = True   # leave no cache files in the skill folder
 import settings
 
 META = re.compile(r"^Meta (title|description) \((\d+) characters\): (.*)$")
-KINDS = ("replace", "remove", "insert_before", "move")
+KINDS = ("replace", "remove", "insert_before", "move", "append")
+CHANGES = ("replace", "remove", "move")   # kinds that change the "before" line itself: one per line
 
 
 def strip_tags(s):
@@ -72,7 +73,7 @@ def check_data(d, workspace, S, name="items"):
     pj = os.path.join(workspace, "dumps", d["tab"] + ".json")
     paras = json.load(open(pj, encoding="utf-8"))["paras"] if os.path.exists(pj) else []
     soft = {"warn": notes, "error": errs}
-    ids = set()
+    ids = set(); changed = {}
     for it in d["items"]:
         if not isinstance(it, dict): errs.append("an item is not a {...} entry"); continue
         i = it.get("id", "?")
@@ -82,12 +83,18 @@ def check_data(d, workspace, S, name="items"):
         ids.add(i)
         b = it.get("before", ""); after = it.get("after", ""); kind = it.get("kind")
         if not all(isinstance(it.get(k, ""), str) for k in ("id", "section", "before", "after", "after_html", "why", "to")): errs.append(f"{i}: every field must be text"); continue
+        if not isinstance(it.get("to_end", False), bool): errs.append(f"{i}: \"to_end\" is true or left out"); continue
         if "\n" in b: errs.append(f"{i}: before spans a newline")
         n = count(txt, b)
-        if n != 1: errs.append(f"{i}: before occurs {n} times in tab (need 1): {b[:70]!r}")
+        if kind == "append":
+            if b: errs.append(f"{i}: a line added at the end has an empty \"before\"")
+        elif n != 1: errs.append(f"{i}: before occurs {n} times in tab (need 1): {b[:70]!r}")
+        if kind in CHANGES and b:
+            if b in changed: errs.append(f"{i} and {changed[b]} both change the same line (one change per line): {b[:70]!r}")
+            else: changed[b] = i
         if kind not in KINDS: errs.append(f"{i}: bad kind")
         meta = None
-        if kind in ("insert_before", "move"):
+        if kind in ("insert_before", "move", "append"):
             if not after: errs.append(f"{i}: {kind} needs non-empty after")
             if strip_tags(it.get("after_html", "")) != after: errs.append(f"{i}: after_html stripped != after")
             meta = META.match(after or "") if kind == "insert_before" else None
@@ -102,7 +109,9 @@ def check_data(d, workspace, S, name="items"):
                             errs.append(f"{i}: meta title ends in the site name {site!r}")
             if kind == "move":
                 to = it.get("to", "")
-                if not to: errs.append(f"{i}: move needs \"to\", the line it goes above")
+                if it.get("to_end") is True:
+                    if to: errs.append(f"{i}: a move to the end has an empty \"to\"")
+                elif not to: errs.append(f"{i}: move needs \"to\", the line it goes above")
                 elif to == b: errs.append(f"{i}: a line cannot move above itself")
                 elif count(txt, to) != 1: errs.append(f"{i}: move destination occurs {count(txt, to)} times in tab (need 1): {to[:70]!r}")
         elif kind == "remove":
@@ -116,7 +125,7 @@ def check_data(d, workspace, S, name="items"):
         # Review checks: length and reason.
         out = soft.get(S["length_check"])
         rewrite = kind == "replace" or (kind == "move" and after != b)
-        if out is not None and after and not meta and (rewrite or kind == "insert_before"):
+        if out is not None and after and not meta and (rewrite or kind in ("insert_before", "append")):
             para = next((q for q in paras if b and b in q["text"]), None)
             aw = words(after, LABEL_SEP)
             if rewrite:
