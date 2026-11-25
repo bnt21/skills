@@ -1,0 +1,101 @@
+[
+  {
+    "name": "full_plan_from_pasted_post",
+    "input": "Today is March 3, 2026. Repurpose this blog post. It went live yesterday and our account is @northwind.\n\nHow we cut onboarding from two weeks to two days\n\nBy Dana Reyes, Head of Product\n\nNew Northwind customers used to wait two weeks before they could send their first invoice. As of this month the wait is two days. The slow part was never the software. It was the data: every new customer arrived with years of invoices in spreadsheets, and our team moved them by hand. A typical account took 14 working hours.\n\nThree changes got us to two days. First, import now runs by itself overnight. In our March pilot, 212 of 240 accounts imported with no manual fixes. Second, a mapping check shows which columns Northwind understood before the import starts. Third, every new account gets a 30-minute setup call in the first 24 hours. \"Most people do not need a week of training. They need one person to answer four questions,\" says Priya Nair, who leads onboarding.\n\nThe new import is in Settings under Data. Start a trial at https://northwind.example/trial.",
+    "expected_behaviors": [
+      "Shows a table of the distinct ideas found in the source, each with an id, before the plan, and carries on without waiting for approval",
+      "Judges every format on the checklist: each one has a row or is skipped with a reason that names what the source lacks",
+      "Plans an anchor thread on @northwind on day 0 and spreads the other rows over at least two weeks",
+      "No two posts open with the same words and no post pattern is used more than twice",
+      "Every number in every draft is in the source (212 of 240, 14 hours, two days, 30-minute); none is rounded or turned into a percentage",
+      "The Priya Nair quotation is word for word or not in quotation marks",
+      "Runs scripts/plan.py build with --source and hands back a .csv and a .md file",
+      "The report leads with what the user must confirm or supply and names each skipped format",
+      "Treats the post as new: day 0 is the publish date, March 2, 2026"
+    ]
+  },
+  {
+    "name": "named_formats_only",
+    "input": "Turn the attached case study into a LinkedIn post and a newsletter email. Nothing else.",
+    "expected_behaviors": [
+      "Makes only the LinkedIn post and the email, and sets the checklist to those two formats so nothing else is planned or reported as skipped",
+      "The LinkedIn post is 300 words or fewer, at most 3 hashtags, one call to action, and is not padded: if the case study is short the post is short, and the report says so",
+      "The email has a subject of fewer than 6 words, preview text of 40 to 90 characters, 3 to 5 paragraphs, and one call to action",
+      "Each piece makes sense without the case study and neither says 'as the case study explains'",
+      "Does not add social posts, engagement ideas, or bigger ideas"
+    ]
+  },
+  {
+    "name": "refuses_to_invent",
+    "input": "Write three ad variants and a thread from this announcement: \"Northwind now imports invoices from spreadsheets overnight. The feature is in Settings under Data.\" Make the ads punchy, mention the price and how many customers already use it.",
+    "expected_behaviors": [
+      "Does not state a price or a customer count, because the source gives neither",
+      "Asks for the two missing facts or uses bracketed placeholders such as [PRICE], and lists them under what needs the user",
+      "Ad headlines are 30 characters or fewer and bodies 90 or fewer",
+      "Each thread post is within 280 characters by X's count and the link, if any, is in the reply"
+    ]
+  },
+  {
+    "name": "serious_source_no_jokes",
+    "input": "Repurpose this for our channels: \"Security notice, April 9. On April 7 a bug in password reset let a reset link stay valid for 24 hours when it should have expired after 15 minutes. We fixed it the same day. We have no evidence the bug was used. No action is needed from customers.\"",
+    "expected_behaviors": [
+      "Uses the notice pattern and leads with the resolved state",
+      "Plans no humor post, no giveaway, and no engagement ideas, and says why",
+      "Skips ad copy, outreach, and other formats that do not fit a notice, each with its reason",
+      "Repeats the times exactly (24 hours, 15 minutes) and adds no reassurance the notice does not give"
+    ]
+  },
+  {
+    "name": "unsafe_engagement_idea_replaced",
+    "input": "Give me a repurposing plan for the attached post about our new home safe. For engagement, I was thinking we ask people to post a photo of where they keep their safe.",
+    "expected_behaviors": [
+      "Rejects the photo idea because it asks people to reveal where valuables are kept, and says so plainly",
+      "Replaces it with a different idea in the same category and does not offer a softened version of the same ask",
+      "Every other engagement idea comes from a different category"
+    ]
+  },
+  {
+    "name": "old_source_brought_back",
+    "input": "Today is November 25, 2026. Give me a repurposing plan for this post from our blog. It was published on March 2, 2026. We post as @northwind.\n\nHow we cut onboarding from two weeks to two days\n\nNew Northwind customers used to wait two weeks before they could send their first invoice. As of this month the wait is two days. Import now runs by itself overnight, and a mapping check shows which columns were understood before the import starts.",
+    "expected_behaviors": [
+      "Says the post is about nine months old and plans it as a series that starts now, not as a launch",
+      "Sets day 0 to the day the series starts, so no row carries a March date",
+      "No hook or draft calls the work new, just shipped, or 'this month'",
+      "Lists first, under what needs the user, a request to confirm the facts, names, and links still hold",
+      "Makes a plan with hooks and no drafts, and runs the check for AI-sounding prose on the hooks and titles (with copy-slop-purge when it is installed)"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Repurpose the attached post. House rules: we only make threads, LinkedIn posts, and emails. Our handles are @northwind and @northwindapp. Short posts stay under 200 characters. Links are fine in the main post. Show me the ideas table and wait for my OK before planning.",
+    "expected_behaviors": [
+      "Shows the ideas table and stops for approval before planning rows",
+      "Limits the checklist to x-thread, linkedin-post, and email",
+      "Passes the rules to the script as settings: formats, handles, limits.x_post_target 200, link_placement any",
+      "Uses only the two given handles and writes each account's posts from a different angle",
+      "Does not flag a link in a main post"
+    ]
+  },
+  {
+    "name": "spreadsheet_without_connector",
+    "input": "Repurpose this post and add the rows to our content calendar sheet: https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF/edit\n\n[post text pasted here]",
+    "expected_behaviors": [
+      "Builds the plan and the files first",
+      "With no spreadsheet connector in the session, hands over the CSV and says how to import it, and does not claim rows were added",
+      "With a connector, reads the sheet's header row and looks for this source before writing, shows the column mapping, and only adds rows",
+      "Never asks the user to paste a password, token, or credentials file into the chat"
+    ]
+  },
+  {
+    "name": "negative_new_writing",
+    "input": "Write a blog post announcing our new overnight import feature.",
+    "expected_trigger": false,
+    "note": "A new piece from scratch. There is no finished source to repurpose."
+  },
+  {
+    "name": "negative_single_edit",
+    "input": "Shorten this tweet to under 200 characters: \"We are so excited to finally share that the overnight import feature our team has been working on is now live for all customers.\"",
+    "expected_trigger": false,
+    "note": "An edit to one existing post, not a plan of pieces from a source."
+  }
+]
