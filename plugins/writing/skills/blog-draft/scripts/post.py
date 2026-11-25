@@ -863,7 +863,12 @@ def nodes_of(nodes, kind):
 
 
 def words(text):
-    return re.findall(r"[^\W_][\w'’-]*", text)
+    return re.findall(r"[^\W_](?:[\w'’-]|(?<=\d)[.,](?=\d))*", text)
+
+
+def count_words(text):
+    """The one word count used everywhere a number of words is printed or compared."""
+    return len(words(text))
 
 
 def norm(text):
@@ -1033,7 +1038,7 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
                  "the reader gets [opening]")
 
     # ----- words
-    body_words = len(words(btext(top, links=False, ph=False, code=False)))
+    body_words = count_words(btext(top, links=False, ph=False, code=False))
     rng = None
     if words_override and not speaker:
         rng = words_override
@@ -1214,7 +1219,7 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
                 a = m.group(1)
                 if a in known or (kind == "h" and txt.strip().isupper()):
                     continue
-                if txt[max(0, m.start() - 1):m.start()] == "(" and len(words(txt[:m.start()])) >= 2:
+                if txt[max(0, m.start() - 1):m.start()] == "(" and count_words(txt[:m.start()]) >= 2:
                     spelled.setdefault(a, b["line"])
                 else:
                     first_bare.setdefault(a, (b["line"], len(spelled)))
@@ -1223,7 +1228,7 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
             txt = itext(nodes, ph=False, code=False)
             for m in re.finditer(r"(?<![\w$#@/.-])([A-Z]{2,6})s?(?![\w-])", txt):
                 order.setdefault(m.group(1), []).append(
-                    (b["line"], txt[max(0, m.start() - 1):m.start()] == "(" and len(words(txt[:m.start()])) >= 2))
+                    (b["line"], txt[max(0, m.start() - 1):m.start()] == "(" and count_words(txt[:m.start()]) >= 2))
         for a, uses in order.items():
             if a in known or a not in first_bare:
                 continue
@@ -1306,7 +1311,7 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
                          f"{', '.join(missing)}. Use the source's figure, cut it, or write [SOURCE NEEDED: what] and "
                          f"ask the user. Once the user confirms a figure, add it to the source file")
             for q in QUOTE_RE.findall(t):
-                if len(words(q)) >= 4 and norm(q).strip(" .,!?;:") not in src_norm:
+                if count_words(q) >= 4 and norm(q).strip(" .,!?;:") not in src_norm:
                     P.append(f'{where}: quotes words that are not in the source material: "{q[:70]}". A quotation is '
                              f"copied exactly, or the quote marks come off and it is a paraphrase")
     else:
@@ -1314,7 +1319,7 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
             for tok in NUM_RE.findall(t):
                 facts["unsourced_numbers"].append(f"{tok} ({where})")
             for q in QUOTE_RE.findall(t):
-                if len(words(q)) >= 4:
+                if count_words(q) >= 4:
                     P.append(f'{where}: a quotation with no source material to check it against: "{q[:60]}". Replace '
                              f"it with [QUOTE NEEDED: who, about what] and ask the user. If the user gave these "
                              f"words in the conversation, save them in a source file and pass --source")
@@ -1356,10 +1361,8 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
                 P.append(f"line {b['line']}: the heading \"{b['raw'][:60]}\" is not in the source. In a post in "
                          f"the speaker's own words, a heading is a slide title or a phrase the speaker said, "
                          f"word for word. Use one of those, or drop the heading")
-        draft_words = 0
         for b, nodes, kind in all_leaves:
             txt = itext(nodes, links=False, ph=False, code=False)
-            draft_words += len(word_list(txt))
             if kind == "h":
                 continue
             for sent in split_sentences(txt):
@@ -1380,10 +1383,11 @@ def check(meta, blocks, s, sources, type_override=None, words_override=None, tra
                 elif c < 0.8:
                     L.append(f"line {b['line']}: \"{short}\" is partly reworded from the source. Put the speaker's "
                              f"wording back unless this fixes a transcription error [speaker-wording]")
-        if draft_words > len(src.all):
-            P.append(f"the post is {thousands(draft_words)} words and the source is {thousands(len(src.all))}. A "
+        source_words = sum(count_words(x) for x in sources)
+        if body_words > source_words:
+            P.append(f"the post is {thousands(body_words)} words and the source is {thousands(source_words)}. A "
                      f"cleaned transcript is never longer than what was said: cut what was added")
-        facts["speaker"] = (draft_words, len(src.all))
+        facts["speaker"] = (body_words, source_words)
 
     facts.update(words=body_words, range=rng, type=ptype or "no type",
                  headings=[(b["level"], itext(b["c"]).strip(), b["line"]) for b in every_head])
@@ -1573,7 +1577,8 @@ def cmd_check(a, build=False):
     def n_of(n, one, many):
         return f"{n} {one if n == 1 else many}"
 
-    print("Paste the next line into the report unchanged:")
+    print("Paste the next line into the report unchanged, as plain text on a line of its own: no bullet, no bold, "
+          "no label in front, nothing added after it.")
     print(f"Draft check: {n_of(len(P), 'problem', 'problems')}, {len(L)} to look at, "
           f"{n_of(len(PH), 'placeholder', 'placeholders')} left, {thousands(facts['words'])} words ({rng_text}).")
     if P:

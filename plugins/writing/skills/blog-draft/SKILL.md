@@ -200,7 +200,7 @@ python3 <skill folder>/scripts/post.py types
 - `--words 400-600` sets a length the user asked for. `--metadata top` puts the metadata above the post in both files, for a review document. `--fragment` writes only the post's HTML with no page around it, for a CMS box that takes HTML.
 - Never edit the built files by hand. Any change, even one word, goes into the draft file, and `build` runs again with `--replace`. A file that was touched after its last build has not been checked.
 - `build` runs every check again, refuses to write on any problem, and reads its own HTML back to confirm it shows the same words, headings, and links as the draft. It will not overwrite a file that differs from what it is about to write unless given `--replace`. `check` does everything `build` does except write.
-- The script ends every run with `Paste the next line into the report unchanged:` and then the summary line, which starts with the words `Draft check:`. Paste that line into the report exactly as printed, from the last run on the final text. Do not reword it, relabel it, or fill it in by hand:
+- The script ends every run by saying to paste the next line unchanged, and then prints the summary line, which starts with the words `Draft check:`. Paste that line into the report exactly as printed, from the last run on the final text, as plain text on a line of its own. Do not reword it, relabel it, or fill it in by hand:
 
   `Draft check: N problems, N to look at, N placeholders left, N words (TYPE: N to N).`
 
@@ -242,7 +242,22 @@ Files: overnight-invoice-import.md, overnight-invoice-import.html
 
 - Lead with what the user has to supply, confirm, or decide. Every placeholder is on that list.
 - Give the post in full, then the metadata.
-- Say which checks ran, what each changed, and what could not be checked. The `Draft check:` line is the script's own, word for word.
+- Say which checks ran, what each changed, and what could not be checked.
+- **The `Draft check:` line is pasted exactly as the script printed it.** It is plain text, on a line of its own, directly under the word "Checks." It has no bullet, no bold, no code marks, and no label in front of it, and nothing is added after its closing period. Anything to say about it (why the post is short, which item was looked at) goes on the next line.
+
+  Right:
+
+  ```
+  Draft check: 0 problems, 1 to look at, 2 placeholders left, 642 words (announcement: 500 to 1,200).
+  ```
+
+  Wrong, each of these:
+
+  ```
+  - **Draft check:** 0 problems, 1 to look at, 2 placeholders left, 642 words (announcement: 500 to 1,200).
+  Draft check: 0 problems, 1 to look at, 2 placeholders left, 642 words (announcement: 500 to 1,200). The length is on purpose.
+  Structure check: no problems, 642 words.
+  ```
 - The files hold only the post and its metadata. Notes, flags, image ideas, and scores go in the chat.
 - End with the report. Do not end with an offer to do more.
 
