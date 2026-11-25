@@ -1,6 +1,6 @@
 ---
 name: fact-check
-description: Fact-checks a draft against primary sources. Use whenever asked to fact-check, to say if copy is accurate, true, or correct, to verify its numbers or math, or to check quotes against a transcript.
+description: Fact-checks copy against primary sources. Always use when asked if something is accurate, true, or correct, even one sentence or one stat, and to fact-check, verify numbers or math, or check quotes.
 ---
 
 # Fact check
@@ -31,7 +31,7 @@ The skill checks whether a draft is accurate, fair, and complete on the subjects
 - [ ] 12. For a strict check, run the independent passes (see Depth).
 - [ ] 13. Fix, or write the proposed fix for, every claim that is not verified (see Fixing).
 - [ ] 14. Check again whatever the fixes touched, then stop (see When to stop).
-- [ ] 15. Deliver the report (see Output).
+- [ ] 15. Deliver the report (see Output). It always opens with the count line and refers to each claim by number, however short the draft.
 
 ## Running the scripts
 
@@ -133,7 +133,7 @@ Each claim that is not Verified gets one of these, tried in this order:
 
 1. **Check deeper.** A second source, the primary document behind the first, the vendor's own documentation.
 2. **Correct it** from the source: the right number, name, date, or description, in the fewest words.
-3. **Make it true by claiming less** when no source supports the full claim. Drop the modifier nobody can source ("fully audited" becomes "audited"). Swap a stale exact figure for a lower bound a source supports ("more than 10,000"). Replace a precise number with a direction ("fell sharply"). Name the one party that said it ("according to the vendor's own benchmark") so it does not read as widely confirmed.
+3. **Make it true by claiming less** when no source supports the full claim. Drop the modifier nobody can source ("fully audited" becomes "audited"). Swap a stale exact figure for a lower bound a source supports ("more than 10,000"). Replace a precise number with a direction ("fell sharply"). Name the one party that said it ("according to the vendor's own benchmark") so it does not read as widely confirmed. When an expert write-up is the only support, attributing the claim to it is the natural fix, and the attributed sentence can be Verified (see [method.md](method.md), Source tiers).
 4. **Date it.** A figure that changes gets "as of" and its date.
 5. **Cite it.** In a format that carries citations, a verified third-party fact with no link gets its primary source linked on the words that state it (see [method.md](method.md), Citing).
 6. **Hand it to the author.** When the fix would change the argument (the wrong number was the headline), or only the author knows the truth, it goes on the "needs you" list with the options.
@@ -154,6 +154,15 @@ Tightening the prose is a different job from checking it. This skill does not do
 - Do not trade depth for coverage. If the draft is too long to check fully in one go, say how far the check got and which sections are untouched. Never report on a section that was not read.
 
 ## Output
+
+Every reply from this skill has the count line and numbered claims. That holds for a one-claim question asked in passing ("is this accurate?") as much as for a long article: a correct answer in plain conversation, with no count line and no claim numbers, is not a valid report. The shortest valid report is two lines:
+
+```
+1 claim: 0 verified, 0 plausible, 1 wrong, 0 misleading, 0 unsupported, 0 cannot be checked here.
+Claim 1, "from 40 to 60 orders, a 60% increase": wrong. 40 to 60 is a 50% increase. Fix: replace "60%" with "50%".
+```
+
+A full report looks like this:
 
 ```
 Fact check: launch-post.md (standard, with web access)
@@ -204,7 +213,7 @@ A person should look at: claim 21 (needs the audit letter), claim 33 (two source
 - In fix mode, add the corrected draft and a change list: old words, new words, reason, source.
 - "A person should look at" stays short: sources that disagree, judgment calls about what is standard, and figures to check again on publication day.
 - For several files, give one summary with the problems grouped by file, and list verified claims only on request.
-- For a short draft (a paragraph, a post), the same sections in fewer words are fine. The verdict names and the claim numbers stay.
+- For a short draft (a paragraph, a post, a single sentence), use fewer words and leave out empty sections. The count line, the verdict names, and the claim numbers are never left out.
 - End with the report. Do not end with an offer to do more.
 
 ## If the scripts cannot run

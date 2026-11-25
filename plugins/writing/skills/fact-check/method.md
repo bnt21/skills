@@ -114,6 +114,7 @@ How each type is checked:
 Rules that come with the tiers:
 
 - **Nearly every "X announced" or "X disclosed" story points back to a page X published.** Find that page and quote it. "Verified by a news story" is unfinished work when the original is one search away.
+- **Expert support only: attribute it.** A claim whose only support is a tier 2 write-up sits at Plausible as a bare fact. The natural fix is to say whose finding it is. The attributed sentence is a claim about what the expert reported, the write-up is the primary source for that, and so it can be Verified. *Example.* The draft says "The outage exposed 4,000 customer records." The only source is an audit firm's incident report, and the company has published nothing. As written: Plausible. Fix: "The outage exposed 4,000 customer records, according to the audit firm's incident report." With the report's sentence quoted, the fixed line is Verified as attributed.
 - **Who is speaking matters as much as the tier.** A vendor's benchmark of its own product is primary for "the vendor reports" and proof of nothing more. Say whose figure it is. Do not write it up as if several parties confirmed it.
 - **A site's own copy is a claim.** Marketing pages, press releases, and "about us" text assert things. They can verify that the organization said it. They cannot verify that it is true.
 - **A domain pack is a supplied source.** A pack entry with its source and date can verify a claim in a standard check, and the report says "domain pack" as the source. A strict check re-fetches the primary source the entry names. If a primary source contradicts the pack, the primary source wins and the report says the pack is out of date.
@@ -149,6 +150,7 @@ In Claude Code, a web fetch tool may return a summary of a page and not its text
 - **Simplification.** "The app saves files to the cloud" is an acceptable short version of a longer truth. "The app never stores anything on the phone" is Wrong if it caches files. The test: does the short version keep the truth that matters, or does it assert something false?
 - **Hedged absolutes.** "Nearly always" still needs support. A hedge lowers the bar. It does not remove it.
 - **Documentation is silent.** Plausible, not Wrong.
+- **Only an expert write-up supports it.** Plausible as a bare fact. Verified once the sentence attributes it to that write-up (see Source tiers).
 - **The primary source is blocked and reports agree.** Plausible, with the note "secondary reports only, primary not read" (see Source tiers).
 - **Sources disagree.** Report both with their quotes, say which is closer to the event and more recent, and put the claim on the "a person should look at" list.
 - **A fact inside an opinion.** Check the fact, skip the opinion.
