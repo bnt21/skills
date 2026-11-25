@@ -1,6 +1,6 @@
 ---
 name: copy-slop-purge
-description: Finds and fixes the patterns that make writing read as AI-generated. Use to check or fix AI tells, humanize or de-slop a draft, or apply house rules to AI-assisted copy before publishing.
+description: Finds and fixes what makes writing sound like AI wrote it. Use when asked if copy sounds like AI, to check or fix AI tells, to humanize or de-slop a draft, or before publishing AI-assisted copy.
 ---
 
 # Copy slop purge
