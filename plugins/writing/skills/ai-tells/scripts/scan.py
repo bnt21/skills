@@ -94,11 +94,11 @@ PATTERNS = [
     (r"\bnot\s+only\s+[^.!?\n]{1,40}?\s+but\b", "negative parallelism: 'not only X but Y'"),
     (r"\bit'?s\s+not\s+just\s+[^.!?\n]{1,40}?,\s+it'?s\b", "negative parallelism: 'it's not just X, it's Y'"),
     # Verbs standing in for a plain "is"
-    (r"(?i)\bserves?\s+as\s+(a|the|an)\b", "copulative avoidance: 'serves as a' — use 'is'"),
-    (r"(?i)\bstands?\s+as\s+(a|the|an)\b", "copulative avoidance: 'stands as a' — use 'is'"),
-    (r"(?i)\b(marks|represents)\s+(a|the|an)\s+(pivotal|crucial|significant|important)", "copulative + AI vocab combo"),
+    (r"(?i)\bserves?\s+as\s+(a|the|an)\b", "'serves as a' standing in for 'is'"),
+    (r"(?i)\bstands?\s+as\s+(a|the|an)\b", "'stands as a' standing in for 'is'"),
+    (r"(?i)\b(marks|represents)\s+(a|the|an)\s+(pivotal|crucial|significant|important)", "'marks a pivotal...': say plainly what happened"),
     # A comma, then an -ing clause bolted on as analysis
-    (r",\s+(highlighting|emphasizing|reflecting|underscoring|showcasing|fostering|enhancing|representing|symbolizing|contributing to|cultivating|encompassing)\b", "present-participle ending — cut the clause or make it a sentence"),
+    (r",\s+(highlighting|emphasizing|reflecting|underscoring|showcasing|fostering|enhancing|representing|symbolizing|contributing to|cultivating|encompassing)\b", "bolted-on -ing clause: cut it or make it its own sentence"),
     # Promotional tropes
     (r"(?i)\brich cultural heritage\b", "promotional trope"),
     (r"(?i)\bnatural beauty\b", "promotional trope"),
