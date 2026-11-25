@@ -18,6 +18,8 @@ and from the flags below. Keys:
     "review_words":   ["synergy"]         extra words to flag for review
     "us_spelling":    true                also flag British spellings (off by default)
     "em_dash":        "allow"             stop flagging em dashes ("flag" by default)
+    "strict_cadence": true                flag any three short sentences in a row (off by default,
+                                          because quick emails and notes are written that way)
 """
 import argparse
 import json
@@ -84,10 +86,9 @@ EM_DASH = [
 ]
 
 PATTERNS = [
-    # Rhetorical flips: a denial, then a pronoun sentence that reveals the "real" thing.
-    (r"(?:\bisn't|\bis not|'s not|\baren't|\bare not|'re not|\bwasn't|\bwas not)\s+[^.!?\n]{1,60}[.!?;,]\s+(?:it|this|that|they)(?:'s|'re|\s+is|\s+are)\b", "rhetorical flip: 'X isn't Y. It's Z.'"),
-    (r"(?:^|[.!?]\s+)not\s+(?:about|because)\s+[^.!?\n]{1,40}\.\s+\S+\s+(?:about|because)\b", "rhetorical flip: 'Not about X. About Y.'"),
-    (r"(?:^|[.!?]\s+)not\s+\w+(?:\s+\w+){0,3}\.\s+\w+", "possible rhetorical flip: 'Not X. Y.'"),
+    # Rhetorical flips with "Not" opening a sentence ("X isn't Y. It's Z." is handled by flip_reason below).
+    (r"(?:^|[.!?]\s+)not\s+(?:about|because)\s+[^.!?\n]{1,40}\.\s+(?:\S+\s+)?(?:about|because)\b", "rhetorical flip: 'Not about X. About Y.'"),
+    (r"(?:^|[.!?]\s+)not\s+(?!(?:yet|sure|really|now|today|anymore|exactly|quite|always|necessarily|bad|great|much|many|far|long)\b)\w+(?:\s+\w+){0,3}\.\s+\w+", "possible rhetorical flip: 'Not X. Y.'"),
     # Negative parallelism
     (r"\bnot\s+just\s+[^.!?\n]{1,40}?,?\s+but\b", "negative parallelism: 'not just X, but Y'"),
     (r"\bnot\s+only\s+[^.!?\n]{1,40}?\s+but\b", "negative parallelism: 'not only X but Y'"),
@@ -122,7 +123,21 @@ PATTERNS = [
 
 CURLY_TO_STRAIGHT = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
-DEFAULTS = {"allow_phrases": [], "review_words": [], "us_spelling": False, "em_dash": "flag"}
+DEFAULTS = {"allow_phrases": [], "review_words": [], "us_spelling": False, "em_dash": "flag", "strict_cadence": False}
+
+FLIP = re.compile(r"(?:\bisn't|\bis not|'s not|\baren't|\bare not|'re not|\bwasn't|\bwas not)\s+[^.!?\n]{1,60}[.!?;,]\s+"
+                  r"(?:it|this|that|they)(?:'s|'re|\s+is|\s+are)\b(?P<rest>[^.!?\n]*)", re.IGNORECASE)
+PLAIN_CORRECTION = re.compile(r"^\s+(?:why|how|when|where|because|still|also|on|in|at)\b", re.IGNORECASE)
+
+
+def flip_reason(line):
+    """'X isn't Y. It's Z.' A plain correction of fact (a date, a number, a name, 'that's why') is left alone."""
+    for m in FLIP.finditer(line):
+        rest = m.group("rest")
+        if PLAIN_CORRECTION.match(rest) or re.search(r"\d|\b[A-Z][a-z]+", rest):
+            continue
+        return "possible rhetorical flip: 'X isn't Y. It's Z.'"
+    return None
 
 EXIT_CLEAN, EXIT_FLAGGED, EXIT_ERROR = 0, 1, 2
 
@@ -136,6 +151,8 @@ def fail(message):
 def load_settings(explicit=None, project_dir=None):
     """Merge personal, project, and explicit house-rule files. Lists add up; single values are replaced."""
     s = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()}
+    if project_dir and not os.path.isdir(project_dir):
+        fail(f"project folder not found: {project_dir}")
     paths = [os.path.expanduser("~/.claude/house-rules/ai-tells.json"),
              os.path.join(project_dir or os.getcwd(), ".claude", "house-rules", "ai-tells.json")]
     if explicit:
@@ -204,8 +221,9 @@ def wcount(s):
     return len(re.findall(r"\w+", s))
 
 
-def detect_triple_parallel(text):
-    """Three sentences in a row that share an opener, a negative verb pattern, or are all very short."""
+def detect_triple_parallel(text, strict=False):
+    """Three sentences in a row with the same shape: a shared opener, a shared negative verb, or three
+    fragments of equal length. With strict=True any three short sentences in a row are flagged."""
     def first_words(s, n=2):
         return tuple(re.findall(r"\w+", s.lower())[:n])
 
@@ -226,8 +244,14 @@ def detect_triple_parallel(text):
             if v1 and v1 == neg_verb(s2) == neg_verb(s3):
                 flags.append((s1, "triple-parallel: three sentences with the same negative verb"))
                 continue
-            # 8 words is the ceiling for a "short" sentence; three in a row reads as machine cadence.
-            if all(0 < wcount(x) <= 8 for x in (s1, s2, s3)):
+            counts = [wcount(x) for x in (s1, s2, s3)]
+            firsts = {first_words(x, 1) for x in (s1, s2, s3)}
+            # A fragment is 4 words or fewer; "short" is 8 or fewer.
+            if all(0 < c <= 8 for c in counts) and len(firsts) == 1:
+                flags.append((s1, "triple-parallel: three short sentences with the same first word"))
+            elif all(0 < c <= 4 for c in counts) and len(set(counts)) == 1:
+                flags.append((s1, "three matching fragments in a row"))
+            elif strict and all(0 < c <= 8 for c in counts):
                 flags.append((s1, "three short sentences in a row (machine cadence)"))
     return flags
 
@@ -245,21 +269,26 @@ def detect_paired_declarations(text):
     return flags
 
 
-QUANTITY = r"(?:\d+|zero|no|one|two|three|four|five|six|seven|eight|nine|ten|all|every|same|different|more|less|fewer)"
+COUNT = r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+CONTRAST = r"(?:zero|no|all|every|same|different|more|less|fewer)"
+SLOGAN = re.compile(
+    r"^(?:and\s+)?that'?s\s+(?:the\s+(?:real|whole|true|actual|entire)\s+[\w ]{1,20}"
+    r"|the\s+(?:point|difference|magic|secret|power|beauty|promise|future|shift|win|takeaway|lesson)"
+    r"|what\s+(?:matters|counts|makes\s+[\w ]{1,25}|sets\s+[\w ]{1,25}apart))\.$", re.IGNORECASE)
 
 
 def detect_mic_drops(text):
     """Slogan sentences: 'That's the real value.' and verbless pairs like 'Four pieces, zero friction.'"""
-    slogan = re.compile(r"^(?:and\s+)?that'?s\s+(?:it|(?:the|what|why|how)\s+[\w' ]{1,30})\.$", re.IGNORECASE)
     changes = re.compile(r"^(?:and\s+)?that\s+changes\s+everything\.$", re.IGNORECASE)
-    pair = re.compile(rf"^{QUANTITY}\s+\w+,\s+{QUANTITY}\s+\w+\.$", re.IGNORECASE)
+    pair = re.compile(rf"^(?:{COUNT}|{CONTRAST})\s+\w+,\s+(?:{COUNT}|{CONTRAST})\s+\w+\.$", re.IGNORECASE)
+    has_contrast = re.compile(rf"\b{CONTRAST}\b", re.IGNORECASE)
     flags = []
     for para in paragraphs(text):
         for sent in split_sentences(para):
             sent = sent.strip()
-            if (slogan.match(sent) and wcount(sent) <= 6) or changes.match(sent):
+            if SLOGAN.match(sent) or changes.match(sent):
                 flags.append((sent, "mic-drop ending: a slogan that restates the point"))
-            elif pair.match(sent):
+            elif pair.match(sent) and has_contrast.search(sent):
                 flags.append((sent, "mic-drop ending: verbless punch fragment"))
     return flags
 
@@ -271,6 +300,7 @@ def detect_inline_header_lists(text):
 
 
 ADJ_SUFFIX = re.compile(r"\w{2,}(?:ly|ic|ous|ive|ant|ent|ful|less|able|ible)$", re.IGNORECASE)
+DETERMINERS = {"a", "an", "the", "its", "our", "their", "this", "that"}
 BEFORE_ADJ = {"a", "an", "is", "are", "was", "were", "be", "feels", "looks", "seems", "sounds", "remains", "truly", "so", "very"}
 
 
@@ -280,7 +310,8 @@ def detect_adjective_triples(text):
     for m in re.finditer(r"(?:\b(\w+)\s+)?\b(\w+),\s+(\w+),?\s+and\s+(\w+)\b", text):
         before, words = (m.group(1) or "").lower(), m.group(2, 3, 4)
         n = sum(1 for w in words if ADJ_SUFFIX.match(w))
-        if n >= 2 or (n >= 1 and before in BEFORE_ADJ):
+        ed = sum(1 for w in words if w.lower().endswith("ed"))
+        if n >= 2 or (n >= 1 and before in BEFORE_ADJ) or (n + ed >= 2 and before in DETERMINERS):
             flags.append((m.group(0), "three stacked describing words"))
     return flags
 
@@ -308,6 +339,9 @@ def scan(text, settings=None):
         for pat, reason in patterns:
             if re.search(pat, pline, re.IGNORECASE | re.DOTALL):
                 flags.append((i, lines[i - 1], reason))
+        reason = flip_reason(pline)
+        if reason:
+            flags.append((i, lines[i - 1], reason))
 
     def line_of(snippet):
         probe = snippet.strip()[:60]
@@ -320,8 +354,9 @@ def scan(text, settings=None):
                 return i, lines[i - 1]
         return 0, snippet
 
-    for detector in (detect_triple_parallel, detect_paired_declarations, detect_mic_drops,
-                     detect_inline_header_lists, detect_adjective_triples):
+    detectors = (lambda t: detect_triple_parallel(t, s["strict_cadence"]), detect_paired_declarations,
+                 detect_mic_drops, detect_inline_header_lists, detect_adjective_triples)
+    for detector in detectors:
         for snippet, reason in detector(prose):
             n, shown = line_of(snippet)
             flags.append((n, shown, reason))

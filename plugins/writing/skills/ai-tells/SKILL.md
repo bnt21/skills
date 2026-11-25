@@ -10,7 +10,7 @@ Two passes over a draft. Pass 1 is a script that flags known words and sentence 
 ## Workflow
 
 - [ ] 1. Load the house rules, if any (see House rules below).
-- [ ] 2. Get the draft into a file. Save pasted text to a file in the system's temporary folder, never in the user's project, and delete it when the job is done.
+- [ ] 2. Get the draft into a file. Save pasted text to a file in the system's temporary folder, never in the user's project, and delete that one file by its full path when the job is done.
 - [ ] 3. Pass 1: run this skill's `scripts/scan.py` on the file, by the script's full path, with the user's project as the working folder (or name it with `--project <folder>`) so project house rules load. Add any flags the house rules call for. If scripts cannot run here, walk [patterns.md](patterns.md) by hand and say that pass 1 was done by hand.
 - [ ] 4. For each flag, fix the line or keep it with a specific reason ("landscape" is a literal landscape). A review-word flag asks a question; it is not an order.
 - [ ] 5. Rerun the scan on the edited text until it reports clean or only justified flags remain. Exit code 0 is clean, 1 is flags, and 2 means the scan itself failed: read the message and fix that first.
@@ -66,6 +66,7 @@ House rules are plain prose. They can name phrases to leave alone (product names
 | Also flag a word | `--review-word synergy` (repeatable) |
 | US spelling only | `--us-spelling` |
 | Em dashes are fine | `--allow-em-dash` |
+| Flag any three short sentences in a row | set `"strict_cadence": true` in `ai-tells.json` |
 
 The scanner also reads the same settings from `ai-tells.json` in either house-rules folder, for teams that want them applied without being restated; the keys are listed at the top of `scripts/scan.py`.
 
