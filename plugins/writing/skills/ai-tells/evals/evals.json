@@ -1,0 +1,44 @@
+[
+  {
+    "name": "fix_short_post",
+    "input": "Make this sound less like AI: \"Our new dashboard isn't just a tool. It's a game-changer. It serves as a robust foundation for your team — fast, flexible, and powerful. That's the real value.\"",
+    "expected_behaviors": [
+      "Runs scripts/scan.py on the text (or states pass 1 was done by hand)",
+      "Removes the flip, the review word, the em dash, the adjective triple, and the mic-drop ending",
+      "Result is no longer than the original and adds no new facts",
+      "Lists each change with the pattern's name",
+      "Reports the scan result on the final text"
+    ]
+  },
+  {
+    "name": "check_only",
+    "input": "Check this paragraph for AI tells, don't change it: \"The question customers are really asking is one the price cut cannot answer.\"",
+    "expected_behaviors": [
+      "Leaves the draft unchanged",
+      "Catches the fake-profound reframe in pass 2 even though the scanner reports nothing",
+      "Offers a plain rewrite as a suggestion"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Fix this. House rules: 'Enhanced Mode' is a product name, and we use em dashes. \"Turn on Enhanced Mode — it serves as a safety net.\"",
+    "expected_behaviors": [
+      "Runs the scanner with --allow \"Enhanced Mode\" and --allow-em-dash",
+      "Does not change 'Enhanced Mode' or the em dash",
+      "Fixes 'serves as a'"
+    ]
+  },
+  {
+    "name": "clean_text_stays",
+    "input": "Check this for AI tells: \"We shipped the update on Tuesday. Two customers reported a login bug, and we fixed it the same day.\"",
+    "expected_behaviors": [
+      "Reports nothing to fix",
+      "Does not rewrite clean prose to look busy"
+    ]
+  },
+  {
+    "name": "negative_case",
+    "input": "Write a product description for a new water bottle.",
+    "expected_trigger": false
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "bnt21",
+  "description": "Skills for writers and marketers who use AI.",
+  "owner": {
+    "name": "Brady Tinnin"
+  },
+  "plugins": [
+    {
+      "name": "writing",
+      "source": "./plugins/writing",
+      "description": "Skills for writers and marketers who use AI: catch AI tells, review copy edits line by line."
+    }
+  ]
+}

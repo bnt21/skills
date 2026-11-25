@@ -1,0 +1,55 @@
+# Skills for writers and marketers
+
+Skills are small instruction packs that teach Claude how to do one job the same way every time. These are the ones I use for my own writing and client work, cleaned up so anyone can install them.
+
+Each skill works in the Claude apps (web and desktop) and in Claude Code.
+
+## The skills
+
+| Skill | What it does |
+|---|---|
+| [ai-tells](plugins/writing/skills/ai-tells) | Finds and removes the patterns that make a draft read as AI-written. A script flags known words and sentence shapes, then a second read catches what no word list can. |
+
+More are on the way.
+
+## Install in the Claude app (no terminal)
+
+1. Download the skill's ZIP from the [zips](zips) folder. Click the file, then the download button.
+2. In Claude, open **Settings > Capabilities** and make sure code execution is on.
+3. Open **Customize > Skills**, click **+**, then **Create skill**, then **Upload a skill**.
+4. Pick the ZIP and switch the skill on.
+
+Then ask for it in plain words: "Check this draft for AI tells."
+
+## Install in Claude Code
+
+```
+/plugin marketplace add bnt21/skills
+/plugin install writing@bnt21
+```
+
+The skills then run as `/writing:ai-tells`, or whenever a request matches what a skill does.
+
+## House rules
+
+Every skill here is a general foundation. Your own rules sit on top of it: your product names, your banned words, your style guide, a client's voice.
+
+Write them in a plain text file, in your own words, and the skill reads it before it starts.
+
+- **For one project:** `.claude/house-rules/<skill-name>.md` inside the project folder.
+- **For everything you do:** `~/.claude/house-rules/<skill-name>.md`.
+- **In the Claude app:** add the file to a Project, attach it to the chat, or type the rules in the message.
+
+When rules conflict, the more specific one wins: what you say in the chat, then the project's rules, then your personal rules, then the skill's defaults.
+
+Example, `house-rules/ai-tells.md`:
+
+```
+"Enhanced Mode" is a product name. Never flag it.
+We write in US English.
+Also flag: synergy, leverage, unlock.
+```
+
+## What runs where
+
+The skills run inside your own Claude session. The scripts use only Python's standard library, make no network calls, and send nothing anywhere.
