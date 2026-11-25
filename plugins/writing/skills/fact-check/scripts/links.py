@@ -44,6 +44,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+sys.dont_write_bytecode = True  # never write a cache folder into the skill's own folder
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import EXIT_ERROR, EXIT_FOUND, EXIT_OK, fail, find_links, host_of, html_to_text, read_text, run  # noqa: E402
 

@@ -34,6 +34,7 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True  # never write a cache folder into the skill's own folder
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import CURLY_TO_STRAIGHT, EXIT_FOUND, EXIT_OK, fail, read_text, run  # noqa: E402
 
