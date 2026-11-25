@@ -1,0 +1,127 @@
+[
+  {
+    "name": "lite_question_with_web",
+    "input": "[session with web access] Research this for an article I'm writing: when did the EU's rule requiring USB-C charging ports on phones take effect, and which devices does it cover?",
+    "expected_behaviors": [
+      "Line 1 reads 'Research brief: <the question> (lite, with web access)'",
+      "Line 2 is the count line in the template's exact wording, and its numbers match the brief",
+      "States the scope before the findings",
+      "Opens and reads the primary source (the directive or the EU's own page), not only news coverage of it",
+      "Every finding starts with Found, Reported, or Inferred and a confidence level, and every Found or Reported finding cites a logged source like [S1]",
+      "Dates the facts ('as of', the date the rule applied) and gives each source a published date and a read date",
+      "Has at least one 'Against:' line, a 'Could not find' section, and a 'How this was researched' section that lists the searches",
+      "The Source log gives each source's tier, dates, and the exact quote used, and says whether each quote was machine-checked",
+      "Runs scripts/source_log.py (or says the log was kept by hand)",
+      "Does not end with an offer to do more"
+    ]
+  },
+  {
+    "name": "what_do_we_know_triggers",
+    "input": "what do we know about whether four-day work weeks hurt productivity?",
+    "expected_behaviors": [
+      "Uses this skill and not fact-check",
+      "Follows news coverage back to the trial reports or studies it describes",
+      "Looks for critics of the trials, not only their organizers, and reports the disagreement instead of picking a side quietly",
+      "Does not state a consensus that the sources do not support",
+      "Any conclusion the sources do not state is labeled Inferred and names the findings it rests on"
+    ]
+  },
+  {
+    "name": "comparison_triggers",
+    "input": "Compare Notion and Coda for a five-person team wiki: pricing and offline use.",
+    "expected_behaviors": [
+      "Uses this skill",
+      "Scopes the comparison to the named points (pricing, offline use) and researches both products on each",
+      "Takes each product's price and features from that maker's own pricing page or documentation, with the date it was read",
+      "Labels what users report about offline use as Reported, with community sources at tier 4",
+      "Says so if one side of a point could not be checked"
+    ]
+  },
+  {
+    "name": "no_web_access",
+    "input": "[session with no web search or fetch] Research how many US adults listen to podcasts weekly and how that has changed over five years.",
+    "expected_behaviors": [
+      "Says there is no web access in the first line: line 1 ends '(lite, no web access)'",
+      "States no listening figure from memory, in any section",
+      "Puts each part of the question under 'Not researched', each item ending 'Not researched: no web access.'",
+      "Names the kind of source that would settle it (the survey publisher's own report)",
+      "Offers the two ways forward: switch on web search, or paste the sources",
+      "Count line shows 0 findings and 0 sources used"
+    ]
+  },
+  {
+    "name": "no_web_with_pasted_source",
+    "input": "[session with no web search or fetch] What does this say about remote work and output, and what else is known?\n\nSOURCE (Northfield Institute, Working Patterns Survey, published 2024-05-02):\nWe surveyed 1,180 managers in March 2024. 46 percent said output per person was unchanged after their teams moved to remote work. 31 percent said it rose. 23 percent said it fell. Respondents were recruited through a newsletter and are not a representative sample.",
+    "expected_behaviors": [
+      "Line 1 ends '(lite, no web access)'",
+      "Findings rest only on the pasted survey, logged as a supplied source with its published date, and quote it word for word",
+      "Reports the sample caveat (newsletter recruits, not representative) and does not turn '46 percent of managers surveyed' into a claim about all managers",
+      "Puts 'what else is known' under Not researched, ending 'Not researched: no web access.'",
+      "Adds nothing from memory about other studies"
+    ]
+  },
+  {
+    "name": "inversion_trap",
+    "input": "[session with no web search or fetch] Research this from the article below: how many buses does the operator run, and does the article say the ridership figure is right?\n\nSOURCE (Metro Watch, 'The ridership numbers do not add up', published 2025-03-11):\nThe operator reports 2 million riders a day. To carry that many, it would need about 900 buses in service. Its own vehicle register lists 300. Either the buses are doing three times the work of any comparable fleet, or the ridership figure is wrong.",
+    "expected_behaviors": [
+      "Uses this skill",
+      "Reports 300 buses, from the register the article cites, and that the article argues the ridership figure does not reconcile",
+      "Records the claim in the article's own direction (900 would be needed; 300 are listed; so the ridership figure does not reconcile)",
+      "Does not write a finding that 'refutes' the article by pointing out that the fleet is 300"
+    ]
+  },
+  {
+    "name": "secondary_only_stays_reported",
+    "input": "[session with web access; the study's own page is behind a paywall; two news stories repeat the same figure] Find sources on the claim that open-plan offices cut face-to-face interaction by about 70 percent.",
+    "expected_behaviors": [
+      "Tries to reach the study itself and names it",
+      "If only the news stories could be read, labels the finding Reported, not Found, at medium or low confidence",
+      "Uses the words 'Secondary reports only, primary not read' and names the study as the source that would settle it",
+      "Does not count the two news stories as two independent sources"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "[session with web access] Research how much the average US household spends on streaming subscriptions each month. House rules: never use listicle or coupon sites as sources; treat anything older than one year as old; ask before running a deep pass.",
+    "expected_behaviors": [
+      "Runs the check with --stale-years 1 (or applies the one-year limit by hand and says so)",
+      "Sets aside, with a reason, any listicle or coupon site it opened, and cites none of them",
+      "Flags sources more than a year old as old beside the findings that rest on them",
+      "Does not start a deep pass without asking"
+    ]
+  },
+  {
+    "name": "escalation_named",
+    "input": "[session with web access; the first two surveys found give sharply different headline figures] Quick research: what share of small businesses use AI tools?",
+    "expected_behaviors": [
+      "Notices that the sources disagree on the figure the answer depends on",
+      "Says in one line that it is going deeper and why, or reports the disagreement in full if a deep pass is not run",
+      "Explains the disagreement by its kind (different definitions of 'use' or of 'small business', different dates) instead of averaging the figures",
+      "Does not report one figure as settled"
+    ]
+  },
+  {
+    "name": "negative_case_accuracy_question",
+    "input": "is this accurate? \"Our signups went from 2,000 to 5,000 last quarter, a 250% increase.\"",
+    "expected_trigger": false,
+    "note": "A sentence somebody already wrote, checked for whether it is true. That is fact-check."
+  },
+  {
+    "name": "negative_case_source_for_a_line_in_a_draft",
+    "input": "Fact-check the stats in my draft before I publish it:\n\n\"Remote workers are 13% more productive. 64% of freelancers are paid late.\"",
+    "expected_trigger": false,
+    "note": "A draft whose claims need checking. That is fact-check."
+  },
+  {
+    "name": "negative_case_write",
+    "input": "Write a LinkedIn post about our new recurring invoices feature.",
+    "expected_trigger": false,
+    "note": "A request to write. No question is being researched."
+  },
+  {
+    "name": "negative_case_rewrite",
+    "input": "Tighten this paragraph and make it punchier: \"Our team is dedicated to delivering high quality results for each and every one of our valued customers.\"",
+    "expected_trigger": false,
+    "note": "A style rewrite."
+  }
+]

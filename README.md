@@ -12,6 +12,7 @@ Each skill works in the Claude apps (web and desktop) and in Claude Code.
 | [before-after](plugins/writing/skills/before-after) | Puts proposed copy edits on one review page, each next to the current line with its reason. You approve, reject, or rewrite every line, then the approved ones are applied to a revised copy. |
 | [edit-from-feedback](plugins/writing/skills/edit-from-feedback) | Revises a draft from reviewer comments with the smallest edits that answer them. Every change is marked in red, the earlier version is kept, and a table shows what was done about each comment. |
 | [fact-check](plugins/writing/skills/fact-check) | Lists every checkable claim in a draft and checks each against primary sources. A claim counts as verified only with a quote from a source that says the same thing, and anything that could not be checked is named as unchecked. |
+| [research-brief](plugins/writing/skills/research-brief) | Answers an open question from sources it reads in the session, never from memory. Each finding is marked found, reported, or inferred, with a confidence level, and a source log shows what was read, when, and the exact quote used. |
 | [repurpose](plugins/writing/skills/repurpose) | Turns one finished piece into a plan of smaller ones: social posts, an email, a video script, slides, ad copy, each placed on a calendar. A script checks every draft against the source, so no number, quote, or handle appears that the original does not contain. |
 
 More are on the way.
