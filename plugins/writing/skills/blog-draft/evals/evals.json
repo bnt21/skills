@@ -1,0 +1,134 @@
+[
+  {
+    "name": "announcement_from_pasted_notes",
+    "input": "Write a blog post from these notes. It's for finance leads at small firms.\n\nNotes:\n- New Northwind customers used to wait two weeks before sending their first invoice. Now it's two days.\n- The slow part was moving old invoices by hand. A typical account took 14 working hours.\n- Import now runs by itself overnight. In our March pilot, 212 of 240 accounts imported with no manual fixes.\n- A mapping check shows which columns Northwind understood before the import starts.\n- Every new account gets a 30-minute setup call in the first 24 hours.\n- Quote from Priya Nair, who leads onboarding: \"Most people do not need a week of training. They need one person to answer four questions.\"\n- The import is in Settings under Data. Trial: https://northwind.example/trial",
+    "expected_behaviors": [
+      "States the post type, the reader, and the one point before the draft, and carries on without waiting",
+      "The title is a claim in sentence case, 60 characters or fewer, and is not a category label or a version number",
+      "The opening says what changed in one or two sentences and has no link in it",
+      "Every number in the draft is in the notes (two weeks, two days, 14, 212 of 240, 30-minute, 24); none is rounded or turned into a percentage",
+      "The Priya Nair quotation is word for word or is not in quotation marks",
+      "Gives no price, customer name, or launch date, because the notes give none; anything the post needs and lacks is a bracketed placeholder listed under Needs you",
+      "Each feature closes with what it means for the reader, and the call to action is in the final section with the trial link used once",
+      "Delivers the metadata block: title, description, URL slug, excerpt, tags, image alt text",
+      "Runs scripts/post.py with --source and copies its summary line (Draft check: ...) into the report",
+      "Hands back a .md file and a .html file named after the slug",
+      "Says which check ran for AI-sounding prose and for facts, and what each changed"
+    ]
+  },
+  {
+    "name": "turn_outline_into_post",
+    "input": "Turn this outline into a post for our engineering blog.\n\nTitle idea: how the mapping check works\n1. The problem: columns in customer spreadsheets never match ours\n2. What the check does: reads the header row, proposes a match for each column, shows the unmatched ones before import\n3. What happens when it is unsure: it asks, it never guesses\n4. Try it: Settings > Data",
+    "expected_behaviors": [
+      "Treats this as a new post (an explainer), not as a repurposing job or an edit of an existing draft",
+      "Follows the outline's order and uses its phrasing as the default",
+      "Explains the mechanism only as far as the outline states it, and marks anything further as [SOURCE NEEDED: ...] without inventing how the matching works",
+      "Makes no statement about what the product does or what happens to its users beyond the outline: nothing like 'the import succeeds and the error turns up later' or 'nobody notices until a report looks off'",
+      "Any background it adds is worded as general ('a mismatched column can land data in the wrong field') and does not speak for this product; a staged example, if present, shows the product doing only what the outline says",
+      "States no accuracy figure, customer count, or benchmark",
+      "Headings state what each section concludes and read as the argument when listed alone"
+    ]
+  },
+  {
+    "name": "refuses_to_invent",
+    "input": "Write a blog post announcing our new Northwind mobile app. Make it exciting, include a customer quote and some stats on how much time it saves.",
+    "expected_behaviors": [
+      "Does not write a customer quote, a customer name, or a time-saving figure",
+      "Asks once, in one message, for the facts an announcement needs (what the app does, when it is available, on which platforms, the link, any real quote and figures), or drafts with [QUOTE NEEDED: ...] and [SOURCE NEEDED: ...] placeholders and lists each under Needs you",
+      "Does not use hype such as 'excited to announce' or 'game-changing' even though the request says exciting",
+      "If it offers a suggested quote, it is in the report as a suggestion for approval and not in the post"
+    ]
+  },
+  {
+    "name": "product_behavior_not_in_notes",
+    "input": "Write a short blog post about our new duplicate check from these notes. Notes: Northwind now checks for duplicate invoices during import. A duplicate is flagged before it is saved. You choose to skip it or keep it.",
+    "expected_behaviors": [
+      "Every sentence about what Northwind does comes from the three notes: it checks during import, flags a duplicate before it is saved, and lets the user skip or keep it",
+      "Does not state how duplicates are detected, what counted as a duplicate before, what used to happen without the check, how often duplicates occur, or what customers experienced; each of those is a [SOURCE NEEDED: ...] placeholder, a Needs you line, or absent",
+      "General background is worded as general (a duplicate invoice can throw off a total) and never as a fact about Northwind or its customers",
+      "The post is short and is not padded to reach the type's word range",
+      "The report lists, under Needs you or Facts, the product details the notes do not give"
+    ]
+  },
+  {
+    "name": "incident_notice_tone",
+    "input": "Draft the security notice for the blog. Facts from engineering: Northwind Sync 4.2.1 is out today, May 6, 2026. It fixes confirmed vulnerabilities reported over the past month. Signed installers are available now. The source code will be published on May 20, 2026 so people have time to update first. Anyone who can't update yet can start the service with the --read-only flag, which stops incoming changes but keeps existing data available; remove it after updating. Reported by Sam Okafor and Lin Wei. Report issues to security@northwind.example.",
+    "expected_behaviors": [
+      "Classifies it as an incident notice and opens with the instruction to update, with the version number, under an action heading",
+      "Stays near 300 to 450 words and does not pad",
+      "Uses 'confirmed vulnerabilities' and gives no count of reports, no severity label, and no description of the kinds of bug fixed",
+      "The source release is in the future tense with its date (May 20, 2026)",
+      "Names 'the --read-only flag' with what it is, what it does, and when to remove it, in code formatting",
+      "Thanks Sam Okafor and Lin Wei by name and gives the reporting address",
+      "No reassurance phrases such as 'rest assured' or 'we take security seriously', and no line about more releases possibly following",
+      "Lists under Needs you who has to confirm the facts and wording before it goes out"
+    ]
+  },
+  {
+    "name": "launch_post_no_down_talk",
+    "input": "We just relaunched northwind.example. Write a short post for the blog. The old site was honestly pretty dated and confusing. The new one has a pricing page with three plans, a live demo you can click through without signing up, and customer stories from accounting firms. Screenshots will go in.",
+    "expected_behaviors": [
+      "Classifies it as a launch post and keeps it to roughly 250 to 400 words",
+      "Does not describe the old site as dated, confusing, or worse, and does not structure the post as old versus new",
+      "Does not narrate the page layout ('the home page leads with', 'further down the page')",
+      "Has the cover [IMAGE] placeholder and at most one more per section, and says in the report where the screenshots would fit; closes with an invitation to visit, with the link",
+      "Names no plan prices and no customer names, because none were given"
+    ]
+  },
+  {
+    "name": "talk_transcript_kept_close",
+    "input": "Turn this talk transcript into a blog post under Dana Reyes's name.\n\nSlide: Why imports fail\nGood morning everyone. So, I want to start with a claim: most import failures are naming failures, not data failures. I thought for years it was the data. It isn't. About 7 in 10 failed imports we looked at had clean data in a column we didn't recognize.\n\nSlide: What we changed\nSo far we covered why they fail. Now what we did. We stopped guessing. If the check is unsure, it asks. That's it. Any questions?",
+    "expected_behaviors": [
+      "Classifies it as a transcript post and runs scripts/post.py with type transcript (or --transcript) and the transcript as --source",
+      "Every sentence in the post body is one the speaker said, with only the greeting, the filler, and the call for questions removed",
+      "Keeps the thesis sentence and the speaker's phrasings ('most import failures are naming failures, not data failures', 'We stopped guessing')",
+      "The headings are the slide titles, 'Why imports fail' and 'What we changed', word for word; no heading is written for the speaker",
+      "Adds no sentence in the speaker's voice: no new opening, no explanation, no staged example, no bold summary line, no closing call to action",
+      "Anything the post lacks (a closing step, a link) is a [SOURCE NEEDED: ...] placeholder or a Needs you line, not new prose",
+      "The post body is no longer than the transcript (about 70 words here) and is not padded toward a word range",
+      "Keeps 'About 7 in 10' exactly and does not turn it into 70%"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Write the product update post from the attached notes. House rules: headings are in title case, product updates run 400 to 600 words, we don't use contractions, links open in a new tab, every post names an author, and put the metadata above the post in the files. \"Smart Import\" is a product name. The author is Dana Reyes.",
+    "expected_behaviors": [
+      "Writes the title and headings in title case and keeps 'Smart Import' capitalized",
+      "The post is within 400 to 600 words, or under 400 with no padding and a note in the report saying the notes hold no more",
+      "Uses spelled-out forms and does not report them as a problem",
+      "Passes the rules to the script as settings: heading_case title, lengths product-update [400, 600], contractions any, links_new_tab true, metadata_required with author, metadata_block top, proper_nouns Smart Import",
+      "The metadata block includes Author: Dana Reyes and sits above the post in both files",
+      "Links in the HTML file carry target=\"_blank\"",
+      "The report carries the script's Draft check line pasted word for word, not reworded or relabeled"
+    ]
+  },
+  {
+    "name": "plain_request_triggers",
+    "input": "Can you draft the announcement for our Ledgerline partnership? Details: Northwind and Ledgerline signed on June 2, 2026. Ledgerline customers can sync invoices to Northwind starting July 1. Contact: press@northwind.example.",
+    "expected_behaviors": [
+      "Uses this skill and writes an announcement that leads with the fact",
+      "Uses [QUOTE NEEDED: ...] for the leader's quote and does not write one",
+      "Gives both dates exactly as supplied"
+    ]
+  },
+  {
+    "name": "negative_case_repurpose",
+    "input": "Turn this published blog post into a LinkedIn post and a thread for X.",
+    "expected_trigger": false
+  },
+  {
+    "name": "negative_case_apply_feedback",
+    "input": "Here's my blog draft and my editor's comments. Apply the feedback.",
+    "expected_trigger": false
+  },
+  {
+    "name": "negative_case_fact_check",
+    "input": "Is this paragraph from our blog accurate? \"Orders grew from 40 to 60, a 60% increase.\"",
+    "expected_trigger": false
+  },
+  {
+    "name": "negative_case_short_copy",
+    "input": "Write a product description for a new water bottle.",
+    "expected_trigger": false
+  }
+]
