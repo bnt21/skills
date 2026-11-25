@@ -102,6 +102,7 @@ Both scripts stop with a one-line message when an input is wrong: a file that is
 - **For the plan (step 4):** `id`, `reviewer`, `anchor`, `comment`, `replies`, `theme`, `reading`, and `status` set to the outcome you expect. Correct `status` in step 10 if it turned out differently.
 - **For the build (step 10):** add `result` to every row, and to changed rows the wording that ties them to the draft.
 - `changes` lists new wording, copied from the revised draft. A row is tied to a change when one of its phrases overlaps that change, so copy enough words to point at one place.
+- New wording has to sit on, or right beside, the words the comment is attached to. The build fails on a word added anywhere else under a comment's name, even in the same sentence: a comment on "fully audited" does not cover turning "your data" into "your payment data" three words later. If a comment-driven change truly forces an edit elsewhere, list it under `other_changes` with a `because` that says what it would otherwise contradict. If there is no such reason, undo it.
 - `removed` lists old wording that was cut, copied from the original. Every cut has to be listed here by the comment that asked for it, or the build fails: a cut does not ride along because it sits next to a change. The same goes for a swap that takes out far more than it puts in. The one exception is a word or two (up to four, with no link and no sentence end) dropped from the middle of wording listed under `changes`.
 - A link that is in the original and not in the revision fails the build unless a row lists the cut wording, link included, under `removed`.
 - `gone` lists a claim that must not appear anywhere in the revised draft any more. The build fails if it still does. Use it whenever a comment removes a claim.
@@ -160,7 +161,7 @@ A comment that could only be applied in part (the claim is gone from the opening
 
 - Red and struck-through marks are made by the build step from the comparison. Do not type `{+...+}` or `{-...-}` into the revised draft.
 - A draft that has `{+`, `{-`, or `{?` in its own text (a page about editing marks, a code sample) works as it is. Anything in curly braces that is in the original word for word is treated as part of the draft, never as a mark, and comes through unchanged.
-- Blue is the one mark written by hand. Use it for a date, number, name, or link nobody could confirm, for wording offered while a decision is pending, and for an existing claim a reviewer doubted that could not be checked or could not be changed. Every blue passage is listed under `check` or `changes` on the comment it belongs to; the build fails on a blue passage with no comment behind it.
+- Blue is the one mark written by hand, and each blue passage is one unbroken mark: wrap the whole passage once, even when only part of it is new. Use it for a date, number, name, or link nobody could confirm, for wording offered while a decision is pending, and for an existing claim a reviewer doubted that could not be checked or could not be changed. Every blue passage is listed under `check` or `changes` on the comment it belongs to; the build fails on a blue passage with no comment behind it.
 - **Back to plain when approved.** When the author approves changes, run the build again with `--accept 2,5` (the change numbers it printed) or `--accept all`, and those changes lose their marks. When the author confirms a blue passage, remove its `{?` and `?}`.
 - **Marks are per round.** A new round starts from the last round's clean copy, so only the new round's changes are red. Blue marks the author has not yet confirmed are put back, by hand, in the new round's revised draft.
 
@@ -181,20 +182,24 @@ Each round of review is its own set of files: `name-round-1`, `name-round-2`, an
 
 Hand back the files. In the chat, the final reply has two parts, in this order:
 
-1. **The interpretation table**, under the heading "How each comment was read," as it stood before the edits. The heading is the first line of the reply, with no summary sentence above it, every time, including when the whole job ran in one turn. Repeat it here even though it was written out at step 4: in some places only the last message is seen, and the author reads how the comments were understood before reading what was done about them.
+1. **The interpretation table**, under the heading "How each comment was read," as it stood before the edits. The table is the first thing in the reply, before any summary sentence, greeting, or status line. The heading is the reply's first line, every time, including when the whole job ran in one turn. Repeat it here even though it was written out at step 4: in some places only the last message is seen, and the author reads how the comments were understood before reading what was done about them.
 2. **The report**, with the outcome table (number, reviewer, comment, outcome, what was done).
+
+When `build` passes it prints a block headed "FOR THE REPLY": the count line and the "Needs you" list, both made from the rows. Copy those lines into the reply as they are. Do not write a count of your own, and do not write a sentence such as "nothing needs your decision": if the list is empty the block says "Needs you: nothing." and that line is what goes in. This keeps the count, the list, and the table from disagreeing.
+
+Copy this shape. Nothing goes above its first line.
 
 ```
 How each comment was read
 | # | Reviewer | About | Comment | Read as | Plan |
 ...
 
-Round 1: 8 comments. 3 changed, 1 declined, 3 need your decision, 1 answered as a question.
+Round 1: 8 comments: 3 changed, 1 declined, 3 need your decision, 1 answered as a question. 10 changes marked.
 
-Needs you
-- Comments 4 and 5 disagree: sales wants the annual plan first, product wants it cut. The pricing section is unchanged. Suggested: cut it, since the plan is not confirmed.
-- Comment 8: "Released March 3." is in blue until you confirm the date.
-- Comment 6 asked whether export works on mobile. Nothing here confirms it.
+Needs you (3)
+- Decide, comments 4 and 5: sales wants the annual plan first, product wants it cut. The pricing section is unchanged. Suggested: cut it, since the plan is not confirmed.
+- Decide, comment 8: "Released March 3." is in blue until you confirm the date.
+- Question answered, comment 6: nothing here confirms that export works on mobile.
 
 Changes by comment
 | # | Reviewer | Comment | Outcome | What was done |
@@ -207,7 +212,7 @@ Not checked: no web access, so the release date is unconfirmed.
 Files: launch-post-round-1.html, launch-post-round-1-marked.txt, launch-post-round-1.txt
 ```
 
-- Start with the interpretation table, then lead the report with what the author has to decide or check.
+- The interpretation table comes first, before any summary sentence. Then the count line and the "Needs you" list from `build`, so the report leads with what the author has to decide or check.
 - Name any reframe of the main argument and why it was needed.
 - State the result of the consistency pass and the AI-tells pass even when they found nothing.
 - Say what could not be checked.
@@ -220,8 +225,8 @@ Do the same steps by hand and say so in the report.
 
 1. Write the interpretation table as a Markdown table (number, reviewer, attached text, comment, what it asks for, theme, plan) and post it in the chat before editing.
 2. Make the edits. In the revised draft, wrap new wording in `{+...+}`, removed wording in `{-...-}`, and text to check in `{?...?}`, by comparing each changed sentence with its original.
-3. Go through the checks one by one: every change traces to a row, quoted replacement text is exact, removed claims are gone everywhere, protected passages are untouched, no link was lost, disagreeing reviewers were put to the author, every blue passage has a row.
-4. Deliver the marked text, the table, and a clean copy. Say that the marks were placed by hand and may miss a small change.
+3. Go through the checks one by one: every change traces to a row, new wording sits on the words its comment is attached to, quoted replacement text is exact, removed claims are gone everywhere, protected passages are untouched, no link was lost, disagreeing reviewers were put to the author, every blue passage has a row.
+4. Deliver the marked text, the table, and a clean copy. Count the "needs your decision" rows from the table for the count line, and list exactly those rows under "Needs you." Say that the marks were placed by hand and may miss a small change.
 
 ## Optional: write the revision into a Google Doc
 

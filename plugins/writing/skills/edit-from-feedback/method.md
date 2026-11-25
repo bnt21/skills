@@ -124,6 +124,7 @@ The pass has a narrow license. It removes contradictions the round created; it d
 - Allowed: taking a removed claim out of the closing line, changing a count in a lead-in after an item was cut, renaming a heading whose section was reframed.
 - Not allowed: adding a detail ("your data" to "your payment data"), sharpening or softening a claim no comment touched, swapping a word for one that reads better ("see why" to "see how"), fixing an old inconsistency that was there before this round.
 - Test for each fix: name the comment-driven change it contradicts. If there is none, leave the line alone and mention it in the report.
+- Record each fix under `other_changes` with that contradiction as its `because`. The build does not let new wording ride on a comment that is attached to other words, so a fix with no stated reason fails.
 - Reuse words already in the draft or in the change that caused the fix. New wording means new claims.
 
 When the pass finds nothing, say so in plain words: "Consistency pass: read top to bottom, nothing out of step." That is a claim the author can check, which is the point of stating it.

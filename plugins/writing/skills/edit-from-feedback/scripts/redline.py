@@ -538,6 +538,30 @@ def check(data, original, reduced_a, revised, blue_spans, hunks):
         if not tie(row, label):
             problems.append(f"{label}: no change in the draft is tied to it")
 
+    reasons = {r["id"] for r in data["other_changes"]}
+    for h in hunks:
+        # Added wording belongs on the words a comment is attached to. Anywhere else it needs a
+        # stated reason (other_changes with because), or it is an edit nobody asked for.
+        if not re.search(r"\w", h["b"]) or h["moved"] or h["a_start"] is None or not h["rows"] or reasons & set(h["rows"]):
+            continue
+        lo, hi = h["a_start"], h["a_start"] + len(h["a"])
+        on_anchor, named = False, []
+        for rid in h["rows"]:
+            anchor = " ".join(str(by_id[rid].get("anchor", "")).split())
+            spans = snippet_spans(anchor, reduced_a) if anchor else []
+            if not anchor or not spans:  # a comment on the whole draft, or one whose text has moved
+                on_anchor = True
+                break
+            named.append((rid, anchor))
+            for s0, s1 in spans:
+                gap = reduced_a[s1:lo] if s1 <= lo else (reduced_a[hi:s0] if hi <= s0 else "")
+                if not re.search(r"\w", gap):
+                    on_anchor = True
+        if not on_anchor:
+            rid, anchor = named[0]
+            problems.append(f'change {h["n"]} adds "{" ".join(h["b"].split())[:70]}" away from the words comment {rid} is attached to '
+                            f'("{anchor[:60]}"). If a comment-driven change makes it necessary, list it under other_changes with a '
+                            "because that says what it would otherwise contradict. If not, undo it")
     for h in hunks:
         old_words, new_words = h["a"].split(), h["b"].split()
         if h["rows"] and not h.get("cut_listed") and len(old_words) - len(new_words) >= 8:
@@ -670,6 +694,29 @@ def segments(ops, blue_spans):
                     pos = hi
             if pos < len(text):
                 out.append((kind, text[pos:], op.get("n")))
+    return join_blue(out)
+
+
+def join_blue(segs):
+    """Keep each blue passage in one piece. Where a blue passage runs across a change, the removed
+    wording is shown just before it and the change number just after, so the passage is one
+    continuous mark and no word inside it is marked on its own."""
+    out, i = [], 0
+    while i < len(segs):
+        if segs[i][0] != "blue":
+            out.append(segs[i])
+            i += 1
+            continue
+        j = last = i
+        while j < len(segs) and segs[j][0] in ("blue", "old", "cut", "ref", "brk"):
+            if segs[j][0] == "blue":
+                last = j
+            j += 1
+        run = segs[i:last + 1]
+        out.extend(seg for seg in run if seg[0] in ("old", "cut", "brk"))
+        out.append(("blue", "".join(seg[1] for seg in run if seg[0] == "blue"), run[0][2]))
+        out.extend(seg for seg in run if seg[0] == "ref")
+        i = last + 1
     return out
 
 
@@ -721,6 +768,21 @@ def needs_you(data, warnings):
     return out
 
 
+def reply_lines(data, hunks, warnings):
+    """The count line and the "Needs you" list for the reply, both built from the rows so they
+    cannot disagree with each other or with the table."""
+    rnd = data.get("round")
+    lines = [(f"Round {rnd}: " if rnd else "") + summary_line(data, hunks), ""]
+    needs = needs_you(data, warnings)
+    if not needs:
+        return lines + ["Needs you: nothing."]
+    lines.append(f"Needs you ({len(needs)})")
+    for lead, rows, text, blue in needs:
+        who = f", comment{'s' if len(rows) > 1 else ''} {' and '.join(rows)}" if rows else ""
+        lines.append(f"- {lead}{who}: " + (text or f"{{?{blue}?}}"))
+    return lines
+
+
 def summary_line(data, hunks):
     counts = {s: sum(1 for r in data["comments"] if r.get("status") == s) for s in STATUSES}
     bits = [f"{counts['changed']} changed", f"{counts['declined']} declined",
@@ -738,14 +800,8 @@ def text_report(data, hunks, segs, warnings):
              "No mark    unchanged, or already approved", ""]
     if data.get("_own_braces"):
         lines[-1:] = ["Note: this draft has curly-brace marks of its own in its text. Those were in the original and are part of the draft.", ""]
-    needs = needs_you(data, warnings)
-    if needs:
-        lines.append("NEEDS YOU")
-        for lead, rows, text, blue in needs:
-            who = f", comment{'s' if len(rows) > 1 else ''} {' and '.join(rows)}" if rows else ""
-            lines.append(f"- {lead}{who}: " + (text or f"{{?{blue}?}}"))
-        lines.append("")
-    lines += ["COMMENTS", summary_line(data, hunks), "",
+    lines += ["SUMMARY"] + reply_lines(data, hunks, warnings) + [""]
+    lines += ["COMMENTS", "",
               "| # | Reviewer | Comment | Outcome | What was done |", "|---|---|---|---|---|"]
     for row in data["comments"]:
         anchor = " ".join(str(row.get("anchor", "")).split())
@@ -917,10 +973,10 @@ def page(data, title, original, hunks, segs, warnings, red, blue):
             f'<td class="done" data-label="Why">{e(str(row.get("because", "")))}{change_links(rid)}</td></tr>')
 
     needs = []
-    for lead, rows, text, blue in needs_you(data, warnings):
+    for lead, rows, text, blue_text in needs_you(data, warnings):
         links = " and ".join(f'<a href="#row-{e(r)}">{e(r)}</a>' for r in rows)
         who = f", comment{'s' if len(rows) > 1 else ''} {links}" if rows else ""
-        body = e(text) if text else f'<span class="blue">{e(blue)}</span>'
+        body = e(text) if text else f'<span class="blue">{e(blue_text)}</span>'
         needs.append(f"<li>{e(lead)}{who}: {body}</li>")
 
     rnd = data.get("round")
@@ -1064,6 +1120,11 @@ def cmd_build(args):
           f"{len(data['protect'])} protected passage(s) untouched, {t['gone']} removed claim(s) gone everywhere, "
           f"{len(t['conflicts'])} conflict(s) put to the author or settled, "
           f"{t['links_kept']} link(s) kept, {t['links_removed']} removed on request.")
+    print('\nFOR THE REPLY. The first thing in the reply is the heading "How each comment was read" and the interpretation '
+          "table, before any summary sentence. After the table, copy the lines below as they are. Do not write a count "
+          "or a nothing-needs-you sentence of your own.\n")
+    print("\n".join(reply_lines(data, hunks, warnings)))
+    print()
     title = args.title or data.get("title") or "Revised draft"
     if args.out:
         write_text(args.out, page(data, str(title), original, hunks, segs, warnings, args.changed_color, args.unverified_color))
