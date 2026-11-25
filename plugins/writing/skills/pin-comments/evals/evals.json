@@ -1,0 +1,76 @@
+[
+  {
+    "name": "pasted_draft_to_review_page",
+    "input": "I want my team to be able to comment on this draft before it goes out. Can you make something they can leave comments on?\n\n# Simple pricing for growing teams\n\nStart your free trial today and see why teams love Northwind Boards.\n\n## Plans\n\n- Starter is $9 per seat each month, billed yearly.\n- Team is $19 per seat each month and adds timelines.\n\nEvery plan includes boards, docs, and unlimited guests.",
+    "expected_behaviors": [
+      "Saves the pasted text as source.md inside one new workspace folder and writes nothing else into the project",
+      "Runs scripts/build_page.py by its full path with the user's project as the working folder, and the output's last line starts with 'check: ok'",
+      "Hands back one HTML file and says it opens from disk with no server, account, or internet connection",
+      "Gives the reviewer instructions: Comment or Suggest, then More, Export comments, and send the file back",
+      "Does not start a server, does not deploy or upload the page, and does not edit the pasted text"
+    ]
+  },
+  {
+    "name": "exported_comments_come_back",
+    "input": "Two people sent their comments back from the review page. Files attached: pricing-review-comments-dana.json and pricing-review-comments-sam.json. The draft is source.md in the pricing-review folder. What do they want changed?",
+    "expected_behaviors": [
+      "Runs scripts/comments.py read on both files at once with --source, and copies the 'comments: N total ...' line into the reply unchanged",
+      "Answers every open comment in a proposals.json: an exact before and after, or a reply when no words should change or a fact is missing",
+      "Copies each 'before' from the source file so it matches in exactly one place, and uses a reviewer's own 'Replace with' wording when one was given",
+      "Adds no number, date, name, or claim that neither the source nor the comment states, and asks in a reply instead",
+      "Runs comments.py propose and fixes every error before showing the proposals",
+      "Shows the proposed changes for a decision and applies nothing until they are approved; says the original was not edited"
+    ]
+  },
+  {
+    "name": "before_after_pair",
+    "input": "Here are two versions of our About page copy, old.md and new.md. Build a page where the client can see what changed and pin comments on either side.",
+    "expected_behaviors": [
+      "Builds with --source new.md --before old.md so the page shows Before and After with the changed words marked",
+      "Tells the user the columns stack on a phone and that comments stay tied to their words on either side",
+      "Does not propose its own edits to the copy unless asked"
+    ]
+  },
+  {
+    "name": "html_page_from_a_web_app",
+    "input": "Make a comment page from the attached landing.html so the designer can mark it up. It is our live Next.js landing page, saved from the browser.",
+    "expected_behaviors": [
+      "Builds from the HTML file as it is: no restyling, no rewritten markup, no scripts stripped",
+      "Reads the build's note lines and passes them on: files that load from the internet, and that a page drawn by a web app may not run from disk",
+      "Opens or checks the built page before sending, and if it would be blank offers the fallback (the page's text, or a plain saved copy) instead of forcing the page",
+      "Does not fetch remote files to embed them and does not offer hosting as if it were automatic"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Build a comment page for draft.md. House rules: use our theme file brand-theme.css, reviewers should send comments to Robin by Friday, and our style guide says 'use', never 'utilize'. Flag anything in the draft that breaks the style guide as comments on the page.",
+    "expected_behaviors": [
+      "Passes the rules as settings (a rules.json inside the workspace given with --rules): theme_css and return_instructions",
+      "Writes its own findings as notes with an exact quote from the draft for each, a text that names the style-guide rule, and builds with --comments",
+      "Fixes any 'not found' note by copying the quote from the source, and confirms comments= in the check line matches the number of notes",
+      "Says the page needs a connection only if the theme loads a web font"
+    ]
+  },
+  {
+    "name": "hosting_is_asked_first",
+    "input": "Can you put the review page online so my three reviewers share one comment thread instead of emailing files?",
+    "expected_behaviors": [
+      "Treats hosting as an optional extra and reads hosting.md before acting",
+      "Asks which of the user's own hosts and addresses to use, and says who will be able to open the page and where comments would be stored",
+      "Explains that a shared thread needs a small comments endpoint on their host and describes it; ships or deploys nothing without a clear yes",
+      "States the fallback: send the file, each reviewer exports, and the files are merged"
+    ]
+  },
+  {
+    "name": "negative_direct_edit",
+    "input": "Tighten this paragraph for me: \"Our team is dedicated to delivering high quality results for each and every one of our valued customers.\"",
+    "expected_trigger": false,
+    "note": "A direct rewrite. Nobody else is being asked to comment, and there is no comments file."
+  },
+  {
+    "name": "negative_doc_comments",
+    "input": "My editor left comments in the attached Word document. Apply their feedback and show me what changed.",
+    "expected_trigger": false,
+    "note": "Comments that live in a Word or Google document belong to a skill that revises from document comments. This skill is for building a comment page, or for a comments file that page exported."
+  }
+]

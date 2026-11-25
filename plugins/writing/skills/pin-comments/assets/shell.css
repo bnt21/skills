@@ -1,0 +1,68 @@
+/* Page styles for text and before/after reviews. Not used when the source is an HTML page:
+   that page keeps its own styles untouched. A theme file can redefine the variables. */
+
+:root {
+  --pc-page-bg: #ffffff;
+  --pc-page-ink: #1f2328;
+  --pc-page-muted: #57606a;
+  --pc-page-line: #d0d7de;
+  --pc-page-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --pc-page-code-font: "Courier New", Courier, monospace;
+  --pc-page-width: 720px;
+  --pc-add-bg: #dafbe1;
+  --pc-remove-bg: #ffebe9;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 0 16px 112px; /* room under the last line, so the toolbar never sits on the content */
+  background: var(--pc-page-bg);
+  color: var(--pc-page-ink);
+  font-family: var(--pc-page-font);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.pc-strip {
+  max-width: var(--pc-page-width);
+  margin: 0 auto;
+  padding: 12px 0 0;
+  font-size: 13px;
+  color: var(--pc-page-muted);
+  overflow-wrap: anywhere;
+}
+.pc-doc { max-width: var(--pc-page-width); margin: 0 auto; padding: 24px 0 0; overflow-wrap: break-word; }
+.pc-doc.pc-compare { max-width: calc(var(--pc-page-width) * 1.6); }
+.pc-doc h1 { font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
+.pc-doc h2 { font-size: 23px; line-height: 1.25; margin: 32px 0 12px; }
+.pc-doc h3 { font-size: 19px; line-height: 1.3; margin: 24px 0 8px; }
+.pc-doc h4, .pc-doc h5, .pc-doc h6 { font-size: 17px; margin: 24px 0 8px; }
+.pc-doc p, .pc-doc ul, .pc-doc ol, .pc-doc blockquote, .pc-doc pre, .pc-doc table { margin: 0 0 16px; }
+.pc-doc ul, .pc-doc ol { padding-left: 24px; }
+.pc-doc li { margin: 0 0 4px; }
+.pc-doc blockquote { padding: 0 0 0 24px; color: var(--pc-page-muted); }
+.pc-doc pre, .pc-doc code { font-family: var(--pc-page-code-font); font-size: 15px; }
+.pc-doc pre { padding: 12px; background: #f6f8fa; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pc-doc hr { border: 0; height: 1px; background: var(--pc-page-line); margin: 24px 0; }
+.pc-doc img { max-width: 100%; height: auto; }
+.pc-doc a { color: inherit; text-decoration: underline; }
+.pc-doc table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.pc-doc th, .pc-doc td { border: 1px solid var(--pc-page-line); padding: 8px; text-align: left; vertical-align: top; }
+
+/* Before and after, side by side; stacked at phone width. Marks never rely on color alone. */
+.pc-cols-head, .pc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.pc-cols-head { font-size: 13px; font-weight: var(--pc-strong, 600); color: var(--pc-page-muted); padding: 0 0 8px; margin: 0 0 8px; }
+.pc-cell { min-width: 0; }
+.pc-cell > :last-child { margin-bottom: 16px; }
+.pc-side { display: none; font-size: 12px; font-weight: var(--pc-strong, 600); color: var(--pc-page-muted); margin: 0 0 4px; }
+.pc-doc del { background: var(--pc-remove-bg); text-decoration: line-through; }
+.pc-doc ins { background: var(--pc-add-bg); text-decoration: underline; }
+.pc-none { color: var(--pc-page-muted); font-size: 14px; }
+
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  .pc-cols-head { display: none; }
+  .pc-row { grid-template-columns: 1fr; margin: 0 0 24px; }
+  .pc-side { display: block; }
+}
