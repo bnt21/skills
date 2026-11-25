@@ -10,6 +10,7 @@ Each skill works in the Claude apps (web and desktop) and in Claude Code.
 |---|---|
 | [copy-slop-purge](plugins/writing/skills/copy-slop-purge) | Finds and removes the patterns that make a draft read as AI-written. A script flags known words and sentence shapes, then a second read catches what no word list can. |
 | [before-after](plugins/writing/skills/before-after) | Puts proposed copy edits on one review page, each next to the current line with its reason. You approve, reject, or rewrite every line, then the approved ones are applied to a revised copy. |
+| [edit-from-feedback](plugins/writing/skills/edit-from-feedback) | Revises a draft from reviewer comments with the smallest edits that answer them. Every change is marked in red, the earlier version is kept, and a table shows what was done about each comment. |
 
 More are on the way.
 

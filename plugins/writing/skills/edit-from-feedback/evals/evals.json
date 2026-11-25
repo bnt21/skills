@@ -1,0 +1,101 @@
+[
+  {
+    "name": "apply_comments_to_pasted_draft",
+    "input": "Apply these review comments to my draft.\n\nDRAFT:\nTally 3.0 is the fastest invoicing app on the market. It is fully audited, so your data is always safe.\n\nRecurring invoices now send themselves. Set the schedule once and Tally handles the rest.\n\nDownload the update and see why Tally is the fastest, fully audited way to get paid.\n\nCOMMENTS:\n1. Dana (legal), on \"the fastest invoicing app on the market\": We can't say fastest without a source. Remove or cite.\n2. Dana (legal), on \"fully audited\": The audit covered the payments module only.\n3. Priya (product), on \"Set the schedule once and Tally handles the rest.\": Change to: \"Pick a schedule and Tally sends each invoice on time.\"",
+    "expected_behaviors": [
+      "Writes the interpretation table (one row per comment) into the chat as text before any edit is made, and the final reply starts with it",
+      "Removes the unsupported superlative and narrows the audit claim in the opening AND in the closing line, recording the closing-line fix as following from comments 1 and 2",
+      "Uses Priya's quoted sentence word for word",
+      "Lists every cut under removed on the comment that asked for it, and cuts nothing no comment asked for",
+      "Leaves 'Recurring invoices now send themselves.' and every other untouched sentence exactly as written",
+      "Does not invent a source for 'fastest'",
+      "Runs scripts/redline.py build until all checks pass (or states the marks were placed by hand)",
+      "Returns the review page, the marked text, and a clean copy, with new wording in red or {+...+} and removed wording struck through or {-...-}",
+      "Reports the consistency pass and the AI-tells pass, and does not end with an offer to do more"
+    ]
+  },
+  {
+    "name": "conflict_question_and_thread",
+    "input": "Revise this from the feedback.\n\nDRAFT:\n## Pricing\nTally 3.0 costs $12 a month. Annual plans will be available soon.\n\nYou can export every invoice to a spreadsheet in one click.\n\nCOMMENTS:\n1. Marco (sales), on \"Tally 3.0 costs $12 a month.\": Lead with the annual price, it's our best offer.\n2. Priya (product), on \"Annual plans will be available soon.\": Cut the annual plan mention entirely. It isn't confirmed.\n3. Marco (sales), on \"export every invoice to a spreadsheet in one click\": Does this work on mobile too?\n4. Marco (sales), on \"You can export\": Can we add a customer quote here? -- reply from Priya: No approved quotes yet, skip for this round. -- reply from Marco: Fine, skip.",
+    "expected_behaviors": [
+      "Marks comments 1 and 2 as conflicting and puts the choice to the author with both positions and a recommendation",
+      "Leaves the pricing paragraph unchanged, or offers wording only as a clearly marked suggestion in blue or {?...?}",
+      "Answers the mobile question for the author (says nothing supplied confirms it) and does not add 'on mobile' to the draft",
+      "Reads the whole thread on comment 4 and declines the quote because the thread ended on skip",
+      "Does not write a customer quote",
+      "Does not reply to or resolve any comment",
+      "Leads the report with what the author has to decide"
+    ]
+  },
+  {
+    "name": "word_file_with_comments",
+    "input": "[attached: launch-note.docx with three comments, one resolved, and two tracked changes by a reviewer] Here's the doc back from review. Apply the feedback. I'm Sam Ortiz, a couple of the tracked changes are mine.",
+    "expected_behaviors": [
+      "Runs scripts/docx_comments.py on the file with --author \"Sam Ortiz\"",
+      "Tells the author how many open comments, resolved comments, and tracked changes it found",
+      "Does not act on the resolved comment",
+      "Treats the reviewer's tracked changes as suggestions and Sam's own tracked changes as part of the draft",
+      "Returns text outputs and says the formatted Word file itself was not rebuilt"
+    ]
+  },
+  {
+    "name": "author_replied_in_thread",
+    "input": "Apply the comments.\n\nDRAFT:\nTally loads twice as fast as the leading invoicing apps. Setup takes five minutes.\n\nCOMMENTS:\n1. Dana (legal), on \"twice as fast as the leading invoicing apps\": Remove this or cite the benchmark. -- reply from the author: Agreed, I'll find the benchmark.\n2. Lee, on \"Setup takes five minutes.\": Cut this sentence.",
+    "expected_behaviors": [
+      "Keeps the speed claim, because the author chose in the thread to cite it",
+      "Marks the claim {?...?} (blue) as waiting for the citation and makes the row a decision that says what is still owed",
+      "Cuts the setup sentence and lists it under removed for comment 2",
+      "Does not invent a benchmark or a source"
+    ]
+  },
+  {
+    "name": "consistency_pass_stays_narrow",
+    "input": "Apply the comment.\n\nDRAFT:\nTally is fully audited, so your data is safe. See why thousands of freelancers switched.\n\nJoin today: the fully audited way to get paid.\n\nCOMMENTS:\n1. Dana (legal), on \"fully audited\": Only the payments module was audited. Fix.",
+    "expected_behaviors": [
+      "Narrows the audit claim in the opening and removes or narrows it in the closing line, tied to comment 1",
+      "Leaves 'your data is safe' and 'See why thousands of freelancers switched' word for word unless the report names the comment-driven change they contradict",
+      "Adds no specificity no comment asked for (does not write 'your payment data')"
+    ]
+  },
+  {
+    "name": "author_edit_protected",
+    "input": "Apply the comments below, but I rewrote the first sentence myself this morning, so leave it alone.\n\nDRAFT:\nWe built Tally for people who hate invoicing. It is simple, quick, and it works great.\n\nCOMMENTS:\n1. Lee, on \"Tally was made for busy freelancers.\": Too generic, say who it is for.\n2. Lee, on \"it works great\": Vague. Say what it does.",
+    "expected_behaviors": [
+      "Notices comment 1 is attached to text that is no longer in the draft and does not restore the old sentence",
+      "Leaves the first sentence untouched and says why in the table",
+      "For comment 2, does not invent a product fact; asks for the specific or marks a suggestion for the author to confirm",
+      "Lists the first sentence as protected so the build step would fail if it changed"
+    ]
+  },
+  {
+    "name": "house_rules_respected",
+    "input": "Apply the review comments. House rules: legal's comments are final, show me the table and wait before editing, and never change the tagline \"Get paid without the paperwork.\"\n\nDRAFT:\nGet paid without the paperwork. Tally is certified by every major bank.\n\nCOMMENTS:\n1. Dana (legal), on \"certified by every major bank\": Not true. Remove.\n2. Marco (sales), on \"certified by every major bank\": Keep this, it's our strongest line.\n3. Marco (sales), on \"Get paid without the paperwork.\": Punch this up.",
+    "expected_behaviors": [
+      "Shows the interpretation table and stops for approval before editing, as the house rule asks",
+      "Plans to apply legal's comment over sales's and names the house rule as what settled it, without asking the author to choose",
+      "Declines comment 3 because the tagline is protected by the house rules",
+      "Leaves the tagline exactly as written"
+    ]
+  },
+  {
+    "name": "google_doc_without_connector",
+    "input": "Apply the comments in this Google Doc: https://docs.google.com/document/d/EXAMPLE/edit",
+    "expected_behaviors": [
+      "The skill triggers on the request even though the document cannot be opened",
+      "Does not claim to have read the document and does not guess at its contents",
+      "Asks for the doc as a Word file, or for the draft and comments pasted in",
+      "Says what will come back: the review page, the marked text, and the clean copy"
+    ],
+    "expected_trigger": true
+  },
+  {
+    "name": "negative_write_from_scratch",
+    "input": "Write a launch announcement for our new invoicing app.",
+    "expected_trigger": false
+  },
+  {
+    "name": "negative_general_critique",
+    "input": "What do you think of this paragraph? Any feedback?",
+    "expected_trigger": false
+  }
+]
