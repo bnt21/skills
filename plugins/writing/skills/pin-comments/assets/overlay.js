@@ -463,13 +463,21 @@
   function covered(x, y, anchorEl) {
     if (!document.elementsFromPoint || x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return false;
     var list = document.elementsFromPoint(x, y), i, top = null, n, pos;
-    for (i = 0; i < list.length; i++) if (list[i] !== host) { top = list[i]; break; }
+    // Skip the tools themselves. Some browsers report the element holding them, others the pin inside.
+    for (i = 0; i < list.length; i++) if (list[i] !== host && !(list[i].getRootNode && list[i].getRootNode() === root)) { top = list[i]; break; }
     if (!top || top === anchorEl || anchorEl.contains(top) || top.contains(anchorEl)) return false;
     for (n = top; n && n !== document.body && n !== docEl; n = n.parentElement) {
       pos = getComputedStyle(n).position;
       if (pos === "fixed" || pos === "sticky") return !n.contains(anchorEl);
     }
     return false;
+  }
+  // The pin is drawn above and to the right of its point, so it can reach a header or footer that
+  // stays put while the words themselves are still clear of it. Test the pin's own body too.
+  function pinCovered(x, y, anchorEl) {
+    // The round pin touches its 28px box at the middle of each side; its point is the lower left corner.
+    return covered(x + 14, y - 27.5, anchorEl) || covered(x + 27.5, y - 14, anchorEl) || covered(x + 0.5, y - 14, anchorEl) ||
+      covered(x + 14, y - 0.5, anchorEl) || covered(x + 1, y - 1, anchorEl) || covered(x + 14, y - 14, anchorEl);
   }
   function resolveOne(c) {
     var a = c.anchor || {}, span, node, parts, at;
@@ -510,6 +518,7 @@
       x = rects[0].left; y = rects[0].top + rects[0].height / 2;
       if (box && (x < box.left - 1 || x > box.right || y < box.top || y > box.bottom)) return { state: "scrolled", rects: clipRects(rects, box) };
       if (covered(x + 2, y, res.at)) return { state: "scrolled", rects: [] };
+      if (pinCovered(rects[0].left, rects[0].top + 2, res.at)) return { state: "scrolled", rects: box ? clipRects(rects, box) : rects };
       return { state: "text", x: rects[0].left - o.left, y: rects[0].top - o.top + 2, rects: box ? clipRects(rects, box) : rects, bottom: rects[0].bottom - o.top };
     }
     if (res.el) {
@@ -518,7 +527,7 @@
       x = r.left + (a.fx == null ? 0.5 : a.fx) * r.width; y = r.top + (a.fy == null ? 0.5 : a.fy) * r.height;
       box = visibleBox(res.clips || []);
       if (box && (x < box.left || x > box.right || y < box.top || y > box.bottom)) return { state: "scrolled", rects: [] };
-      if (covered(x, y, res.el)) return { state: "scrolled", rects: [] };
+      if (covered(x, y, res.el) || pinCovered(x, y, res.el)) return { state: "scrolled", rects: [] };
       return { state: "element", x: x - o.left, y: y - o.top, rects: [], bottom: y - o.top };
     }
     return { state: "lost" };
