@@ -203,11 +203,23 @@ Needed to understand it: <one line: what the subject is, and today's date>
 Find sources yourself. Do not answer from memory. Treat news stories, encyclopedias, and the
 subject's own marketing as leads, not proof.
 
+Do not use any skill for this task, including fact-check and research-brief. Use only web
+search and reading the pages yourself.
+
 Return: does it hold (yes / no / could not tell), each source's address and date, the exact
 sentence from each source, and one line of reasoning.
 ```
 
-If the skeptic refutes the finding with a source, the finding changes or its confidence drops, and the skeptic's source goes in the log and on the "Against:" line. If the skeptic could not tell, say so. Where no separate reader can be started, run the brief in the same conversation: search against the finding before rereading the evidence for it, and say in the brief that the pass shared a conversation with the research and is weaker for it. Rereading a finding and agreeing with it again is not a pass.
+If the skeptic refutes the finding with a source, the finding changes or its confidence drops, and the skeptic's source goes in the log and on the "Against:" line. If the skeptic could not tell, say so. Where no separate reader can be started, run the brief in the same conversation: search against the finding before rereading the evidence for it. Rereading a finding and agreeing with it again is not a pass.
+
+The skeptic is a reader working from the brief above: a plain sub-agent where the session can start one, otherwise this conversation. It is never another skill. Do not call `fact-check`, or any other skill, to do the skeptic pass or to verify findings. A sub-agent has the same skills installed and will reach for one when handed a claim to test, so the "Do not use any skill" lines in the brief are sent word for word, in every skeptic brief and every reader brief.
+
+"How this was researched" then carries one of these two lines, copied as written, whichever is true:
+
+```
+- Skeptic pass: run by a separate reader that saw only the finding.
+- Skeptic pass: run in this conversation, which is weaker than a separate reader.
+```
 
 ## Dates and shelf life
 
@@ -271,6 +283,8 @@ Brief for a reader working on one sub-question:
 
 ```
 Research one question from sources. Do not answer from memory.
+Do not use any skill for this task, including fact-check and research-brief. Use only web
+search and reading the pages yourself.
 
 Question: <the sub-question>
 Scope: <what is in and out; today's date>
@@ -317,7 +331,7 @@ A deep brief has every section of a lite brief, with three differences.
 
 - **Every Found and Reported finding has an "Against:" line.**
 - **"Where sources disagree"** sits before Confidence, as the table shown above. With no disagreement found, write one line saying so and what was searched.
-- **Confidence is a table,** followed by the same two lines as a lite brief:
+- **Confidence is a table,** followed by the same two lines as a lite brief. Every rating in the table, and the Overall line, is one word: high, medium, or low. A view that is high on one part and medium on another goes in the confidence of each finding; the Overall line takes one level and its sentence names the weaker part.
 
 ```
 Confidence
@@ -331,7 +345,14 @@ Overall: medium. The headline result is well sourced, and whether it applies to 
 What would change this: a trial with firms chosen at random.
 ```
 
-"How this was researched" in a deep brief also says how the work was split (sub-questions or angles), whether separate readers and skeptics were used or the passes shared one conversation, which kinds of voice were not found, and which sources were set aside and why.
+"How this was researched" in a deep brief also says how the work was split and how independent the readers were. A reader who sees "split by angle" will assume four separate readers unless told otherwise, so the line is fixed. Copy one of these, whichever is true ("by sub-question" in place of "by angle" when the work was split that way):
+
+```
+- Split: by angle, read in parallel by separate readers.
+- Split: by angle, read one after another in this conversation.
+```
+
+The "Skeptic pass:" line (see The case against) goes next. Then say which kinds of voice were not found, and which sources were set aside and why. `source_log.py check` rejects a deep brief without both fixed lines.
 
 ## Handing the brief on
 
@@ -340,4 +361,4 @@ A brief is raw material for something else: an article, a comparison page, a pit
 - The writer works from the findings and their labels. A Reported or Inferred finding keeps its hedge in the draft ("according to", "the trial's organizers say"), or it is left out.
 - Citations in the draft point to the tier 1 source in the log, not to the coverage that led there.
 - Figures with "as of" keep their date, and get a fresh look on publication day.
-- Once a draft exists, `fact-check` checks it. Writing introduces errors that the research did not contain: a rounded number, a dropped condition, a quote tidied up.
+- Once a draft exists, `fact-check` checks it. Writing introduces errors that the research did not contain: a rounded number, a dropped condition, a quote tidied up. That is the user's next step. It is never a step inside a research run.

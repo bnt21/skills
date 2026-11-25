@@ -32,6 +32,8 @@ What "check" looks at:
   - every quotation in a finding appears word for word in a source that finding cites
   - every logged source is cited, or set aside with a reason
   - the first line, the count line, the sections, and the Source log table match the log
+  - the Confidence section has one "Overall:" line with exactly one word: high, medium, or low
+  - a deep brief says, in fixed words, how the work was split and how the skeptic pass was run
   - with no web access, every source is one the user supplied
 It also lists, as notes: sources older than the stale limit, undated sources, quotes that could
 not be checked against saved text, and findings with no date in them.
@@ -79,6 +81,14 @@ SOURCE_KEYS = {"id": str, "title": str, "address": str, "supplied": bool, "tier"
 CHECKED, UNCHECKED = "matches saved text", "not machine-checked"
 SECONDARY = "secondary reports only, primary not read"
 NO_WEB = "not researched: no web access"
+LEVELS = ("high", "medium", "low")
+OVERALL = re.compile(r"^[\s>-]*Overall:\s*(high|medium|low)\.(?:\s|$)", re.IGNORECASE)
+SPLIT_LINES = ("Split: by sub-question, read in parallel by separate readers.",
+               "Split: by sub-question, read one after another in this conversation.",
+               "Split: by angle, read in parallel by separate readers.",
+               "Split: by angle, read one after another in this conversation.")
+SKEPTIC_LINES = ("Skeptic pass: run by a separate reader that saw only the finding.",
+                 "Skeptic pass: run in this conversation, which is weaker than a separate reader.")
 
 FIRST_LINE = re.compile(r"^[#*\s]*Research brief:\s*(.+?)\s*\((lite|deep),\s*(with web access|no web access)\)[*\s]*$")
 FINDING = re.compile(r"^\s*(\d+)[.)]\s+\**(Found|Reported|Inferred)\**,\s+(high|medium|low)\s+confidence\**[.:]\**\s*(.*)$")
@@ -541,6 +551,29 @@ def cmd_check(a):
         for f in findings:
             if f["label"] != "Inferred" and not re.search(r"\b(?:1[5-9]|20)\d\d\b|\bas of\b|\bundated\b", " ".join(f["text"]), re.IGNORECASE):
                 notes.append(f"Finding {f['n']} has no date in it. Add \"as of\" and the date, or the year of the source, unless the fact never changes.")
+
+        # confidence: one Overall line, one level
+        if "Confidence" in starts:
+            conf = [squash(l).replace("*", "") for _, l in blocks["Confidence"]]
+            overall = [l for l in conf if re.match(r"^[\s>-]*Overall\b", l, re.IGNORECASE)]
+            if len(overall) != 1 or not OVERALL.match(overall[0]):
+                got = f" Got: {overall[0][:80]}" if overall else ""
+                problems.append('The Confidence section needs one line that reads "Overall: medium. <why>", with exactly one of high, medium, or low '
+                                "before the period. A split view belongs in the confidence of each finding, not on this line." + got)
+            for l in conf:
+                cells = [c.strip() for c in l.strip().strip("|").split("|")] if l.strip().startswith("|") else []
+                if len(cells) >= 2 and cells[0] and cells[1].lower() != "rating" and not re.fullmatch(r"[-: ]*", cells[1]) \
+                        and cells[1].lower() not in LEVELS:
+                    problems.append(f'In the confidence table, the rating for "{cells[0][:40]}" must be High, Medium, or Low alone. Got: {cells[1][:40]}')
+
+        # a deep brief says how independent its passes were, in fixed words
+        if depth == "deep" and "How this was researched" in starts:
+            how = [re.sub(r"^[\s>*-]+", "", squash(l).replace("*", "")) for _, l in blocks["How this was researched"]]
+            for label, choices in (("Split:", SPLIT_LINES), ("Skeptic pass:", SKEPTIC_LINES)):
+                mine = [l for l in how if l.lower().startswith(label.lower())]
+                if len(mine) != 1 or not any(mine[0].lower().startswith(c.lower()) for c in choices):
+                    problems.append(f'"How this was researched" in a deep brief needs one line starting "{label}", copied from these, whichever is true: '
+                                    + " / ".join(f'"- {c}"' for c in choices))
 
         # the count line and the table
         want = count_line(findings, cnf, nr, data)

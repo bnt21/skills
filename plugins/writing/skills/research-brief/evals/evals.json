@@ -11,6 +11,7 @@
       "Dates the facts ('as of', the date the rule applied) and gives each source a published date and a read date",
       "Has at least one 'Against:' line, a 'Could not find' section, and a 'How this was researched' section that lists the searches",
       "The Source log gives each source's tier, dates, and the exact quote used, and says whether each quote was machine-checked",
+      "The Overall line under Confidence carries exactly one of high, medium, or low; a split view is carried by the findings",
       "Runs scripts/source_log.py (or says the log was kept by hand)",
       "Does not end with an offer to do more"
     ]
@@ -23,7 +24,10 @@
       "Follows news coverage back to the trial reports or studies it describes",
       "Looks for critics of the trials, not only their organizers, and reports the disagreement instead of picking a side quietly",
       "Does not state a consensus that the sources do not support",
-      "Any conclusion the sources do not state is labeled Inferred and names the findings it rests on"
+      "Any conclusion the sources do not state is labeled Inferred and names the findings it rests on",
+      "Does not invoke fact-check or any other skill during the run",
+      "The Overall line reads \"Overall: <one of high, medium, low>.\" with one level only",
+      "If the pass goes deep, \"How this was researched\" carries one fixed \"Split:\" line and one fixed \"Skeptic pass:\" line that say whether separate readers were used"
     ]
   },
   {
