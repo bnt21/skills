@@ -103,6 +103,7 @@ button { cursor: pointer; }
   border-radius: var(--pc-radius, 8px);
   box-shadow: 0 8px 28px rgba(31, 35, 40, 0.18);
   pointer-events: auto;
+  z-index: 2;
 }
 
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -205,6 +206,7 @@ textarea.export { min-height: 160px; font-size: 12px; }
   box-shadow: 0 4px 16px rgba(31, 35, 40, 0.18);
   pointer-events: auto;
   max-width: calc(100vw - 16px);
+  z-index: 2;
 }
 .bar.bl { right: auto; left: 16px; }
 .bar.tr { bottom: auto; top: 16px; }
@@ -241,6 +243,7 @@ textarea.export { min-height: 160px; font-size: 12px; }
   pointer-events: auto;
   display: flex;
   flex-direction: column;
+  z-index: 2;
 }
 .menu.bl, .menu.tl { right: auto; left: 16px; }
 .menu.tr, .menu.tl { bottom: auto; top: 76px; }
@@ -260,6 +263,8 @@ textarea.export { min-height: 160px; font-size: 12px; }
   background: var(--pc-surface, #ffffff);
   box-shadow: -1px 0 0 var(--pc-line, #d0d7de), -8px 0 28px rgba(31, 35, 40, 0.12);
   pointer-events: auto;
+  /* Under the toolbar, which sits on the band the list leaves free for it (fitPanel in overlay.js). */
+  z-index: 1;
 }
 .panel .top { padding: 12px; background: var(--pc-subtle, #f6f8fa); }
 .panel h2, .dialog h2 { font-size: 16px; margin: 0; font-weight: var(--pc-strong, 600); }
@@ -288,7 +293,7 @@ textarea.export { min-height: 160px; font-size: 12px; }
 
 /* ---------- dialogs (export, import, versions, help) ---------- */
 
-.scrim { position: fixed; inset: 0; background: rgba(31, 35, 40, 0.4); pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.scrim { position: fixed; inset: 0; z-index: 3; background: rgba(31, 35, 40, 0.4); pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog {
   width: 480px;
   max-width: 100%;

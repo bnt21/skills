@@ -474,10 +474,14 @@
   }
   // The pin is drawn above and to the right of its point, so it can reach a header or footer that
   // stays put while the words themselves are still clear of it. Test the pin's own body too.
-  function pinCovered(x, y, anchorEl) {
+  function pinCovered(x, y, anchorEl, o) {
+    // Test the pin where it is drawn: setPin rounds its position to whole pixels. Each edge is
+    // sampled a quarter pixel inside, because browsers round a fractional point differently
+    // (one takes 799.6 as 800, off a window 800 high), and a point on the edge can miss the pin.
+    x = o.left + Math.round(x - o.left); y = o.top + Math.round(y - o.top);
     // The round pin touches its 28px box at the middle of each side; its point is the lower left corner.
-    return covered(x + 14, y - 27.5, anchorEl) || covered(x + 27.5, y - 14, anchorEl) || covered(x + 0.5, y - 14, anchorEl) ||
-      covered(x + 14, y - 0.5, anchorEl) || covered(x + 1, y - 1, anchorEl) || covered(x + 14, y - 14, anchorEl);
+    return covered(x + 14, y - 27.75, anchorEl) || covered(x + 27.75, y - 14, anchorEl) || covered(x + 0.25, y - 14, anchorEl) ||
+      covered(x + 14, y - 1.25, anchorEl) || covered(x + 1, y - 1.25, anchorEl) || covered(x + 14, y - 14, anchorEl);
   }
   function resolveOne(c) {
     var a = c.anchor || {}, span, node, parts, at;
@@ -518,7 +522,7 @@
       x = rects[0].left; y = rects[0].top + rects[0].height / 2;
       if (box && (x < box.left - 1 || x > box.right || y < box.top || y > box.bottom)) return { state: "scrolled", rects: clipRects(rects, box) };
       if (covered(x + 2, y, res.at)) return { state: "scrolled", rects: [] };
-      if (pinCovered(rects[0].left, rects[0].top + 2, res.at)) return { state: "scrolled", rects: box ? clipRects(rects, box) : rects };
+      if (pinCovered(rects[0].left, rects[0].top + 2, res.at, o)) return { state: "scrolled", rects: box ? clipRects(rects, box) : rects };
       return { state: "text", x: rects[0].left - o.left, y: rects[0].top - o.top + 2, rects: box ? clipRects(rects, box) : rects, bottom: rects[0].bottom - o.top };
     }
     if (res.el) {
@@ -527,7 +531,7 @@
       x = r.left + (a.fx == null ? 0.5 : a.fx) * r.width; y = r.top + (a.fy == null ? 0.5 : a.fy) * r.height;
       box = visibleBox(res.clips || []);
       if (box && (x < box.left || x > box.right || y < box.top || y > box.bottom)) return { state: "scrolled", rects: [] };
-      if (covered(x, y, res.el) || pinCovered(x, y, res.el)) return { state: "scrolled", rects: [] };
+      if (covered(x, y, res.el) || pinCovered(x, y, res.el, o)) return { state: "scrolled", rects: [] };
       return { state: "element", x: x - o.left, y: y - o.top, rects: [], bottom: y - o.top };
     }
     return { state: "lost" };
@@ -843,6 +847,7 @@
       btn("More", "", function () { toggleMenu(); }, { "aria-haspopup": "menu", "aria-expanded": menuEl ? "true" : "false" })
     ]);
     root.appendChild(barEl);
+    fitPanel();
     if (hintEl) hintEl.remove();
     hintEl = null;
     if (mode) {
@@ -913,6 +918,19 @@
       el("div", { "class": "foot row" }, [btn("Export comments", "primary", exportDialog), btn("Import", "", importDialog)])
     ]);
     root.appendChild(panelEl);
+    fitPanel();
+  }
+  // The toolbar stays where the reviewer put it, so the open list makes room for it instead: the
+  // band at the end nearest the toolbar (the footer below, the heading above) grows until every
+  // button in the list sits clear of the toolbar. Measured, so it holds at every width and corner.
+  function fitPanel() {
+    if (!panelEl || !barEl) return;
+    var top = panelEl.querySelector(".top"), foot = panelEl.querySelector(".foot");
+    top.style.paddingTop = ""; foot.style.paddingBottom = "";
+    var b = barEl.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
+    if (b.left >= p.right || b.right <= p.left || b.top >= p.bottom || b.bottom <= p.top) return;
+    if (b.top + b.height / 2 < p.top + p.height / 2) top.style.paddingTop = Math.ceil(b.bottom - p.top + 8) + "px";
+    else foot.style.paddingBottom = Math.ceil(p.bottom - b.top + 8) + "px";
   }
   function refresh() {
     resolveAll();
@@ -1251,7 +1269,7 @@
     window.addEventListener("touchstart", function (e) { if (!fromHost(e)) pointerDown = true; }, { capture: true, passive: true });
     window.addEventListener("touchend", function (e) { pointerDown = false; if (mode === "suggest" && !fromHost(e)) setTimeout(takeSelection, 350); }, { capture: true, passive: true });
     document.addEventListener("selectionchange", function () { if (mode !== "suggest") return; clearTimeout(selTimer); selTimer = setTimeout(takeSelection, 700); });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", function () { fitPanel(); schedule(); });
     window.addEventListener("scroll", function () { schedule(true); }, { capture: true, passive: true });
     document.addEventListener("load", schedule, true);
     document.addEventListener("transitionend", schedule, true);
