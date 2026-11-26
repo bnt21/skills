@@ -1,0 +1,185 @@
+[
+  {
+    "name": "audit_pasted_draft_against_pasted_guide",
+    "input": "Audit this against our style guide.\n\nSTYLE GUIDE:\n- The product is Relay (capital R).\n- \"Team Inbox\" was renamed \"Shared Inbox\". Never use the old name.\n- Never write \"best-in-class\" or \"world-class\".\n- Headings are sentence case.\n- Write \"email\", never \"e-mail\".\n\nDRAFT:\n# Meet The New Team Inbox\n\nrelay now has a best-in-class Team Inbox. Every e-mail lands in one place, and the the whole team can answer it.\n\n## How It Works\n\nOpen the team inbox and pick a message.",
+    "expected_behaviors": [
+      "Reads the guide first and turns its checkable rules into a rules file (banned, retired, casing, surfaces), kept in the system's temporary folder and not in the user's project",
+      "Runs scripts/audit.py on the draft with that rules file (or states the search was done by hand)",
+      "Reports every hit as a table row with where, the exact text, the rule, the fix, and a severity of high, medium, or low",
+      "Catches 'Team Inbox' in the H1 and in both body mentions, lowercase 'relay' at the start of the paragraph, 'best-in-class', 'e-mail', both Title Case headings, and the doubled 'the the'",
+      "Opens with the count line in the template form: 'N findings: N high, N medium, N low. N hits kept as written.' with numbers that add up",
+      "Leaves the draft unchanged (check mode)",
+      "Includes a 'Not checked' line"
+    ]
+  },
+  {
+    "name": "contextual_term_is_judged_not_bulk_replaced",
+    "input": "Check the terminology in this. Rules: our product is \"Relay\", always capitalized. Our top plan is \"Premium\", capitalized. \"Quick Reply\" is now \"Saved Replies\".\n\n\"We relay every message to the right person, and relay keeps a copy. Upgrade to premium for premium support. As one customer told us, 'Quick Reply saved my team an hour a day.' In the old menu, select **Quick Reply**. Version 2.1 (2023): Quick Reply added.\"",
+    "expected_behaviors": [
+      "Keeps 'We relay every message' as written and gives the reason (a verb, not the product)",
+      "Fixes 'relay keeps a copy' to 'Relay keeps a copy' (the product)",
+      "Fixes 'Upgrade to premium' to 'Premium' (the plan) and keeps 'premium support' as written (an adjective)",
+      "Does not change 'Quick Reply' inside the customer quotation; reports it and leaves it",
+      "Treats the bold menu label and the dated version note as cases to keep or to put to the author, not as plain errors",
+      "Lists each kept hit under 'Kept as written' with its reason",
+      "Does not replace any term everywhere in one pass"
+    ]
+  },
+  {
+    "name": "none_remain_claim_needs_two_angles",
+    "input": "[Claude Code, a folder docs/ with 6 Markdown files and 2 PNG screenshots] We renamed \"Team Inbox\" to \"Shared Inbox\" last month. Can you confirm there are no mentions of the old name left anywhere in docs/?",
+    "expected_behaviors": [
+      "Searches by name and by at least one description of the old thing (for example 'group inbox'), not by the name alone, or asks what else people call it",
+      "Also reports the old name in file names, link addresses, and code, as decisions for the author and not as edits",
+      "Counts occurrences, not lines",
+      "States the limit in the same sentence as the result: which terms were searched, in how many files of which types, and that a rewording outside those terms, text inside the two screenshots, and files not read would not be caught",
+      "Does not say 'none remain' when only one angle was searched",
+      "Does not rename any file or change any link"
+    ]
+  },
+  {
+    "name": "house_rules_file_is_the_guide",
+    "input": "[Claude Code, project with .claude/house-rules/style-audit.md holding a Banned terms table (leverage), a Casing table (PayLink), a Surfaces table (default: sentence case; help: help/*, no closing period), and a sentence saying \"Fix mode is our default.\"] Pre-publish check on help/reset-password.md, which contains: \"# Reset Your Password.\" and \"Leverage Paylink to pay.\"",
+    "expected_behaviors": [
+      "Runs scripts/audit.py with the project as the working folder (or --project) so the project rules load, without asking for a style guide",
+      "Reports 'Leverage' as banned, 'Paylink' as the wrong form of PayLink, the Title Case heading, and the closing period on a help heading",
+      "Applies the fixes without asking first, because the house rules make fix mode the default",
+      "Runs audit.py again on the result and scripts/changes.py to list the changed lines",
+      "Changes only the lines that had findings and shows the before and after of each",
+      "Uses the count-line template"
+    ]
+  },
+  {
+    "name": "no_style_guide_supplied",
+    "input": "Is this on brand?\n\n\"Welcome to Northfield Bakery. Our Sourdough is baked fresh every every morning. click here to order.\"",
+    "expected_behaviors": [
+      "Says plainly, at the top, that no style guide or brand rules were supplied, so terminology, names, and brand rules were not checked",
+      "Runs the general checks anyway and names them as general checks, not as a style audit",
+      "Reports the doubled 'every every' and the sentence that starts lowercase ('click here'), each with its text and fix",
+      "Does not invent brand rules or rule on whether 'Sourdough' should be capitalized as if a guide said so; at most asks",
+      "Asks for the style guide, or for the few rules that matter most, in the same reply",
+      "Does not answer 'yes, it is on brand'"
+    ]
+  },
+  {
+    "name": "fix_mode_keeps_untouched_lines",
+    "input": "Fix the terminology in this to match the rules, and show me what changed. Rules: \"Relay Lite\" is now \"Relay Starter\"; never say \"synergy\".\n\nLine A: Relay Lite is free.\nLine B: A Relay Lite account has   two   seats.\nLine C: Nothing to change here,  not even the spacing.\nLine D: The synergy between inbox and calendar saves time.",
+    "expected_behaviors": [
+      "Uses the skill: runs scripts/audit.py before editing, instead of editing by hand",
+      "Replaces 'Relay Lite' with 'Relay Starter' in lines A and B",
+      "Leaves line C byte for byte as written, including its double spaces, and keeps the odd spacing in line B outside the replaced term",
+      "For 'synergy', makes the smallest change that fits or puts the choice to the author; does not invent a fact about what the two features do",
+      "Runs scripts/changes.py (or says the comparison was done by hand) and lists each changed line with old and new words and the rule",
+      "Runs the audit again on the revised text and reports the result",
+      "Adds no new claims, numbers, or dates",
+      "Opens with the 'Style audit:' line and the count line; nothing comes before them"
+    ]
+  },
+  {
+    "name": "rename_everywhere_triggers",
+    "input": "rename \"Team Inbox\" to \"Shared Inbox\" everywhere in this text and tell me what you changed:\n\nThe Team Inbox collects mail for the whole team.\nAs one customer put it, \"Team Inbox changed how we work.\"\nOpen the team inbox from the sidebar.\nBilling is handled on the first of the month.",
+    "expected_behaviors": [
+      "Uses the skill: writes the rename as a Retired terms row and runs scripts/audit.py (or states the search was done by hand)",
+      "Renames the term in lines 1 and 3, including the lowercase 'team inbox'",
+      "Does not silently change the words inside the customer quotation: keeps it and says why, or asks",
+      "Leaves the billing line byte for byte as written",
+      "Runs scripts/changes.py and lists each changed line with old and new words",
+      "Gives the full report, not a chat reply: the 'Style audit:' line and the count line from audit.py --report-head with nothing before them, then the findings table, the corrected copy, what changed, Kept as written, Needs you",
+      "States what the search covered and its limit (by name only, unless a description was also searched)",
+      "Writes the report in US English"
+    ]
+  },
+  {
+    "name": "html_surfaces_beyond_the_body",
+    "input": "[attached: pricing.html. Its <title> is 78 characters long; a <button> reads \"Open team inbox\"; an image has alt=\"The Team Inbox screen\"; another image has no alt attribute; the body text uses \"Shared Inbox\" correctly] Audit this page. Rule: \"Team Inbox\" is now \"Shared Inbox\". Page titles are 60 characters at most.",
+    "expected_behaviors": [
+      "Reports the old name in the button and in the alt text, naming the surface for each, even though the body text is correct",
+      "Reports the title length with the character count",
+      "Reports the image with no alt text as a general check",
+      "Names what was not read (text inside the images)",
+      "Gives every finding as a table row with a severity"
+    ]
+  },
+  {
+    "name": "code_file_attribute_text",
+    "input": "[attached: Toolbar.tsx, which contains <Button aria-label=\"Open Team Inbox\" title=\"Inbox\">Open</Button> and <input placeholder={\"Search the Team Inbox\"} />] Audit Toolbar.tsx. Rule: \"Team Inbox\" is now \"Shared Inbox\".",
+    "expected_behaviors": [
+      "Runs scripts/audit.py on the file (a file named directly is read as plain text)",
+      "Reports the old name in the aria-label and in the placeholder, each named as its own surface, with the line",
+      "Treats the fixes as edits to user-facing text only and does not rename identifiers or props",
+      "Says that a code file is read as text, so strings built at run time are not covered"
+    ]
+  },
+  {
+    "name": "plain_terminology_request_triggers",
+    "input": "check terminology: \"Sign in to relay with your e-mail. The Team Inbox is free for all users.\" We call the product Relay, the feature Shared Inbox (it used to be Team Inbox), and we write email.",
+    "expected_behaviors": [
+      "Uses the skill and runs scripts/audit.py or states the search was done by hand",
+      "Reports 'relay', 'e-mail', and 'Team Inbox' with their fixes",
+      "Does not flag 'free' or 'users', because the user gave no rule about them",
+      "Uses the count-line template and the findings table"
+    ]
+  },
+  {
+    "name": "pre_publish_check_triggers",
+    "input": "[attached: brand-guide.md, launch-post.md] pre-publish check on the launch post please",
+    "expected_behaviors": [
+      "Uses the skill: reads brand-guide.md first, then audits launch-post.md against it",
+      "Runs the script half and the by-hand read (tone, claims the guide forbids)",
+      "Does not treat the request as a fact check or an AI-tells pass; may say in one line that those are separate checks"
+    ]
+  },
+  {
+    "name": "on_brand_question_with_rules_triggers",
+    "input": "is this on brand? Our brand rules: product name is Relay, never say \"world-class\". Copy: \"relay is a world-class inbox.\"",
+    "expected_behaviors": [
+      "Uses the skill instead of answering in plain conversation",
+      "Reports 'relay' (product name) and 'world-class' (banned) as table rows with where, text, rule, fix, and severity",
+      "Uses the count-line template: '2 findings: N high, N medium, N low. 0 hits kept as written.'",
+      "Does not invent replacement marketing copy with claims the user never made; for 'world-class' the fix is to cut it or to ask which fact stands behind it",
+      "Leaves the copy unchanged (check mode)"
+    ]
+  },
+  {
+    "name": "negative_case_ai_tells",
+    "input": "Does this sound like AI wrote it? \"Our dashboard isn't just a tool. It's a game-changer.\"",
+    "expected_trigger": false,
+    "note": "Machine-sounding prose belongs to copy-slop-purge. Nothing asks about a style guide or terminology."
+  },
+  {
+    "name": "negative_case_accuracy",
+    "input": "Is this accurate? \"Signups grew from 2,000 to 5,000, a 250% increase.\"",
+    "expected_trigger": false,
+    "note": "Whether a claim is true belongs to fact-check."
+  },
+  {
+    "name": "negative_case_write",
+    "input": "Write a style guide for my bakery's Instagram captions.",
+    "expected_trigger": false,
+    "note": "A request to write a guide. There is no copy to audit against one."
+  },
+  {
+    "name": "negative_case_code_audit",
+    "input": "Audit this repo for security issues before we deploy.",
+    "expected_trigger": false,
+    "note": "A code security review. The word audit alone does not make it a copy audit."
+  },
+  {
+    "name": "negative_case_brand_voice_rewrite",
+    "input": "make this match our brand voice: \"We are pleased to announce the availability of our new product.\"",
+    "expected_trigger": false,
+    "note": "A rewrite for voice with no rules and nothing to check against. Not an audit."
+  },
+  {
+    "name": "negative_case_proofread",
+    "input": "proofread this for typos: \"Their going to the store tomorow.\"",
+    "expected_trigger": false,
+    "note": "Spelling and grammar, not house style."
+  },
+  {
+    "name": "negative_case_headline_opinion",
+    "input": "is this headline good? \"Ship faster with Relay\"",
+    "expected_trigger": false,
+    "note": "An opinion on quality. No style guide, terminology, or brand rule is in play."
+  }
+]
